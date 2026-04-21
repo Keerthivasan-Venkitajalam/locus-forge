@@ -109,10 +109,10 @@ export default function ProfilePage() {
               </svg>
             </div>
             <div className="flex-1">
-              <div className="font-display font-semibold text-[14px] text-white">Pro Plan</div>
-              <div className="text-[12px] text-[var(--t2)] mt-0.5">$49/mo · Up to 500 deployments</div>
+              <div className="font-display font-semibold text-[14px] text-white">Demo Plan</div>
+              <div className="text-[12px] text-[var(--t2)] mt-0.5">$0/mo · Demo budget cap $5.00</div>
               <div className="flex gap-3 mt-2">
-                {["500 deploys/mo", "All 3 agents", "Priority support", "Custom domains"].map((f) => (
+                {["Demo mode", "No seeded spend", "Live checkout", "Live deployment"].map((f) => (
                   <span key={f} className="text-[10px] text-[#10b981] flex items-center gap-1">
                     <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><polyline points="20 6 9 17 4 12"/></svg>
                     {f}
