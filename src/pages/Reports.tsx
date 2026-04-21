@@ -5,7 +5,7 @@ import { MetricCard } from "@/components/shared/MetricCard";
 
 // SVG bar chart component
 function BarChart({ data, color, height = 80 }: { data: { label: string; value: number }[]; color: string; height?: number }) {
-  const max = Math.max(...data.map((d) => d.value));
+  const max = Math.max(...data.map((d) => d.value), 1);
   const w = 480;
 
   return (
@@ -84,23 +84,23 @@ function AreaChart({ data, color, height = 80 }: { data: number[]; color: string
   );
 }
 
-const SPEND_DATA = [12.4, 18.2, 15.6, 22.8, 19.4, 28.1, 24.6, 31.2, 27.8, 35.4, 30.1, 42.8, 38.5, 47.2, 43.6, 52.1, 48.4, 58.6, 55.2, 64.8, 61.4, 72.3, 68.9, 78.4, 74.1, 84.6, 80.2, 91.4, 87.6, 124.6];
-const TX_VOL = [4, 6, 5, 8, 7, 11, 9, 13, 11, 15, 12, 18];
+const SPEND_DATA = Array.from({ length: 30 }, () => 0);
+const TX_VOL = Array.from({ length: 12 }, () => 0);
 const DEPLOY_DATA = [
-  { label: "W1", value: 8 },
-  { label: "W2", value: 14 },
-  { label: "W3", value: 11 },
-  { label: "W4", value: 18 },
-  { label: "W5", value: 15 },
-  { label: "W6", value: 22 },
+  { label: "W1", value: 0 },
+  { label: "W2", value: 0 },
+  { label: "W3", value: 0 },
+  { label: "W4", value: 0 },
+  { label: "W5", value: 0 },
+  { label: "W6", value: 0 },
 ];
 const BOUNTY_DATA = [
-  { label: "W1", value: 18 },
-  { label: "W2", value: 26 },
-  { label: "W3", value: 22 },
-  { label: "W4", value: 36 },
-  { label: "W5", value: 30 },
-  { label: "W6", value: 44 },
+  { label: "W1", value: 0 },
+  { label: "W2", value: 0 },
+  { label: "W3", value: 0 },
+  { label: "W4", value: 0 },
+  { label: "W5", value: 0 },
+  { label: "W6", value: 0 },
 ];
 
 export default function ReportsPage() {
@@ -114,16 +114,16 @@ export default function ReportsPage() {
 
       {/* Summary metrics */}
       <div className="grid grid-cols-4 gap-3 mb-6">
-        <MetricCard label="Total Spend (MTD)" value="$124.60" delta="+$18.40 vs last month" up={false} color="#4fc3f7" />
-        <MetricCard label="Deployments" value="88" delta="+33 this week" up color="#34d399" />
-        <MetricCard label="Tx Volume" value="$4,820" delta="+$640" up color="#f0f2f5" />
-        <MetricCard label="Bounties Paid" value="$248" delta="+$48" up color="#34d399" />
+        <MetricCard label="Total Spend (MTD)" value="$0.00" color="#4fc3f7" />
+        <MetricCard label="Deployments" value="0" color="#34d399" />
+        <MetricCard label="Tx Volume" value="$0.00" color="#f0f2f5" />
+        <MetricCard label="Bounties Paid" value="$0.00" color="#34d399" />
       </div>
 
       {/* Charts row 1 */}
       <div className="grid grid-cols-2 gap-4 mb-4">
         <Panel>
-          <PanelHeader tag="Spend Trend" title="30-Day Cumulative Spend" right={<span className="text-[10px] font-mono text-[#34d399]">$124.60 total</span>} />
+          <PanelHeader tag="Spend Trend" title="30-Day Cumulative Spend" right={<span className="text-[10px] font-mono text-[#34d399]">$0.00 total</span>} />
           <AreaChart data={SPEND_DATA} color="#4fc3f7" height={100} />
           <div className="flex justify-between mt-2 text-[9px] font-mono text-[#4a4f62]">
             <span>30 days ago</span><span>Today</span>
@@ -167,9 +167,9 @@ export default function ReportsPage() {
           </thead>
           <tbody>
             {[
-              { agent: "Architect", color: "#4fc3f7", tasks: 248, time: "11.4s", rate: "98.4%", spend: "$224.20", uptime: "99.97%" },
-              { agent: "Assessor",  color: "#f59e0b", tasks: 231, time: "8.2s",  rate: "99.1%", spend: "$42.30",  uptime: "99.91%" },
-              { agent: "Escrow",    color: "#34d399", tasks: 248, time: "1.4s",  rate: "99.97%", spend: "$0.00",  uptime: "100%"   },
+              { agent: "Architect", color: "#4fc3f7", tasks: 0, time: "0.0s", rate: "0.0%", spend: "$0.00", uptime: "0%" },
+              { agent: "Assessor",  color: "#f59e0b", tasks: 0, time: "0.0s", rate: "0.0%", spend: "$0.00", uptime: "0%" },
+              { agent: "Escrow",    color: "#34d399", tasks: 0, time: "0.0s", rate: "0.0%", spend: "$0.00", uptime: "0%" },
             ].map((row, i) => (
               <motion.tr
                 key={row.agent}

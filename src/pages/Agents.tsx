@@ -111,6 +111,10 @@ export default function AgentsPage() {
     a.name.toLowerCase().includes(search.toLowerCase()) ||
     a.role.toLowerCase().includes(search.toLowerCase())
   );
+  const tasksCompleted = MOCK_AGENTS.reduce((sum, agent) => sum + agent.tasksCompleted, 0);
+  const avgUptime = MOCK_AGENTS.length > 0
+    ? (MOCK_AGENTS.reduce((sum, agent) => sum + agent.uptimePct, 0) / MOCK_AGENTS.length).toFixed(2)
+    : "0.00";
 
   const liveAgents = useStore((s) => s.agents);
   const activeCount = Object.values(liveAgents).filter((v) => v === "active").length;
@@ -128,10 +132,10 @@ export default function AgentsPage() {
 
       {/* Summary metrics */}
       <div className="grid grid-cols-4 gap-3 mb-6">
-        <MetricCard label="Total Agents" value="3" color="#4fc3f7" />
+        <MetricCard label="Total Agents" value={MOCK_AGENTS.length.toString()} color="#4fc3f7" />
         <MetricCard label="Currently Active" value={activeCount.toString()} color="#34d399" />
-        <MetricCard label="Tasks Completed" value="727" delta="+33 today" up color="#f0f2f5" />
-        <MetricCard label="Network Uptime" value="99.96%" color="#34d399" />
+        <MetricCard label="Tasks Completed" value={tasksCompleted.toString()} color="#f0f2f5" />
+        <MetricCard label="Network Uptime" value={`${avgUptime}%`} color="#34d399" />
       </div>
 
       {/* Agent cards */}

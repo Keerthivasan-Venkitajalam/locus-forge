@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Panel, PanelHeader } from "@/components/shared/Panel";
@@ -8,11 +8,13 @@ import { useStore } from "@/store/sim";
 import { useCountUp } from "@/hooks/useCountUp";
 import { formatUSDC } from "@/utils/formatCurrency";
 
+const DEMO_TRANSACTION_LIMIT_USD = 5;
+
 const AGENTS = [
-  { key: "architect", label: "Architect Agent", role: "Build & Deploy",   color: "#4fc3f7", max: 5000   },
-  { key: "assessor",  label: "Assessor Agent",  role: "Security & Audit", color: "#f59e0b", max: 2000   },
-  { key: "escrow",    label: "Escrow Agent",     role: "Programmable Pay", color: "#34d399", max: 100000 },
-  { key: "user",      label: "User Wallet",      role: "Owner",            color: "#8b90a0", max: 50000  },
+  { key: "architect", label: "Architect Agent", role: "Build & Deploy",   color: "#4fc3f7", max: DEMO_TRANSACTION_LIMIT_USD },
+  { key: "assessor",  label: "Assessor Agent",  role: "Security & Audit", color: "#f59e0b", max: DEMO_TRANSACTION_LIMIT_USD },
+  { key: "escrow",    label: "Escrow Agent",    role: "Programmable Pay", color: "#34d399", max: DEMO_TRANSACTION_LIMIT_USD },
+  { key: "user",      label: "User Wallet",     role: "Owner",            color: "#8b90a0", max: DEMO_TRANSACTION_LIMIT_USD },
 ] as const;
 
 type AgentKey = typeof AGENTS[number]["key"];
@@ -102,7 +104,8 @@ function BudgetControl({
 }: { label: string; value: number; onChange: (n: number) => void }) {
   const totalSpent = useStore((s) => s.totalSpent);
   const [local, setLocal] = useState(value.toString());
-  const pct = Math.min(100, (totalSpent / value) * 100);
+  const safeValue = value > 0 ? value : 1;
+  const pct = Math.min(100, (totalSpent / safeValue) * 100);
 
   return (
     <div className="py-3.5" style={{ borderBottom: "1px solid rgba(255,255,255,0.04)" }}>
@@ -121,7 +124,7 @@ function BudgetControl({
               onChange={(e) => setLocal(e.target.value)}
               onBlur={() => {
                 const n = parseFloat(local);
-                if (!isNaN(n) && n > 0) onChange(n);
+                if (!isNaN(n)) onChange(Math.max(0, Math.min(DEMO_TRANSACTION_LIMIT_USD, n)));
               }}
               className="w-20 bg-transparent outline-none text-[11px] font-mono text-[#f0f2f5] py-1 pr-2"
             />
@@ -152,8 +155,26 @@ export default function WalletsPage() {
   const escrowBal = useStore((s) => s.wallets.escrow);
   const userBal   = useStore((s) => s.wallets.user);
   const simSpent  = useStore((s) => s.totalSpent);
+  const txs = useStore((s) => s.transactions);
 
   const totalHeld = archBal + assessBal + escrowBal + userBal;
+
+  const spendBreakdown = useMemo(() => {
+    const sumByKind = txs.reduce(
+      (acc, tx) => {
+        acc[tx.kind] = (acc[tx.kind] ?? 0) + tx.amount;
+        return acc;
+      },
+      {} as Record<string, number>
+    );
+
+    return [
+      { label: "Deployments", amount: sumByKind.deployment ?? 0, color: "#4fc3f7" },
+      { label: "Infra Costs", amount: sumByKind.infra ?? 0, color: "#8b90a0" },
+      { label: "Bounties", amount: sumByKind.bounty ?? 0, color: "#34d399" },
+      { label: "Security Scans", amount: sumByKind.scan ?? 0, color: "#f59e0b" },
+    ];
+  }, [txs]);
 
   return (
     <div className="p-6">
@@ -183,7 +204,7 @@ export default function WalletsPage() {
         <Panel>
           <PanelHeader tag="Controls" title="Budget Limits" />
 
-          {simSpent / dailyLimit > 0.8 && (
+          {dailyLimit > 0 && simSpent / dailyLimit > 0.8 && (
             <motion.div
               initial={{ opacity: 0, y: -8 }}
               animate={{ opacity: 1, y: 0 }}
@@ -205,12 +226,7 @@ export default function WalletsPage() {
         <Panel>
           <PanelHeader tag="Spend Breakdown" title="By Category" />
           <div className="space-y-3">
-            {[
-              { label: "Deployments",   amount: 80.00, color: "#4fc3f7" },
-              { label: "Infra Costs",   amount: 24.60, color: "#8b90a0" },
-              { label: "Bounties",      amount: 16.00, color: "#34d399" },
-              { label: "Security Scans",amount: 4.00,  color: "#f59e0b" },
-            ].map((item) => {
+            {spendBreakdown.map((item) => {
               const pct = simSpent > 0 ? (item.amount / simSpent) * 100 : 0;
               return (
                 <div key={item.label}>

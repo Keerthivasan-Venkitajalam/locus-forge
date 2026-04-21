@@ -120,6 +120,7 @@ export default function TransactionsPage() {
 
   const totalVol = MOCK_TRANSACTIONS.reduce((s, t) => s + t.amount, 0);
   const confirmed = MOCK_TRANSACTIONS.filter((t) => t.status === "confirmed").length;
+  const pending = MOCK_TRANSACTIONS.filter((t) => t.status === "pending").length;
 
   return (
     <div className="p-6">
@@ -141,7 +142,7 @@ export default function TransactionsPage() {
         <MetricCard label="Total Transactions" value={MOCK_TRANSACTIONS.length.toString()} color="#4fc3f7" />
         <MetricCard label="Confirmed" value={confirmed.toString()} color="#34d399" />
         <MetricCard label="Total Volume" value={`$${totalVol.toFixed(2)}`} color="#f0f2f5" />
-        <MetricCard label="Pending" value="2" color="#f59e0b" />
+        <MetricCard label="Pending" value={pending.toString()} color="#f59e0b" />
       </div>
 
       <Panel padding={false}>

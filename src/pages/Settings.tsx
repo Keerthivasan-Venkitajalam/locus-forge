@@ -108,6 +108,7 @@ export default function SettingsPage() {
           <div className="space-y-2.5">
             {[
               { label: "Version",    value: config.appVersion },
+              { label: "AI Model",   value: config.aiModel },
               { label: "Network",    value: config.network },
               { label: "Chain ID",   value: config.chainId.toString() },
               { label: "Build",      value: "Vite + React 18 + TS" },

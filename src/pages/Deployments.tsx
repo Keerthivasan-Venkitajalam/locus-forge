@@ -1,154 +1,163 @@
-import { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { useEffect, useMemo, useState } from "react";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Panel } from "@/components/shared/Panel";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { MetricCard } from "@/components/shared/MetricCard";
-import { Btn } from "@/components/shared/Btn";
-import { MOCK_DEPLOYMENTS, type MockDeployment } from "@/data/mockDeployments";
+import { useSettingsStore } from "@/store/settingsStore";
+import {
+  getSavedDeployments,
+  refreshBuildDeployment,
+  type LiveBuildDeployment,
+} from "@/lib/locusRuntimeApi";
 
-const ENV_COLOR: Record<string, string> = {
-  production: "#34d399",
-  staging: "#f59e0b",
-  preview: "#4fc3f7",
+const BUILD_STATUS: Record<string, "live" | "pending" | "failed"> = {
+  healthy: "live",
+  deploying: "pending",
+  building: "pending",
+  queued: "pending",
+  failed: "failed",
+  cancelled: "failed",
+  rolled_back: "failed",
 };
 
-function DeploymentRow({ dep }: { dep: MockDeployment }) {
-  const [expanded, setExpanded] = useState(false);
+function normalizeStatus(status: string): "live" | "pending" | "failed" {
+  return BUILD_STATUS[status.toLowerCase()] || "pending";
+}
+
+function DeploymentRow({
+  dep,
+  refreshing,
+  onRefresh,
+}: {
+  dep: LiveBuildDeployment;
+  refreshing: boolean;
+  onRefresh: () => void;
+}) {
+  const normalized = normalizeStatus(dep.status);
 
   return (
-    <div>
-      <motion.div
-        className="grid items-center px-4 py-3.5 hover:bg-white/[0.02] transition-colors cursor-pointer"
-        style={{ gridTemplateColumns: "1fr 100px 100px 80px 80px 100px 44px", borderBottom: "1px solid rgba(255,255,255,0.04)" }}
-        onClick={() => setExpanded((v) => !v)}
-      >
-        <div>
-          <div className="font-mono text-[12px] text-[#f0f2f5]">{dep.name}</div>
-          <div className="text-[10px] text-[#4a4f62] truncate max-w-xs mt-0.5">{dep.prompt}</div>
-        </div>
-        <StatusBadge status={dep.status} />
-        <div>
-          <span className="text-[10px] font-mono px-2 py-0.5 rounded-full"
-            style={{ background: `${ENV_COLOR[dep.environment]}15`, color: ENV_COLOR[dep.environment] }}>
-            {dep.environment}
-          </span>
-        </div>
-        <div className="font-mono text-[11px] text-[#8b90a0]">{dep.region}</div>
-        <div className="font-mono text-[11px]" style={{ color: dep.uptimePct >= 99 ? "#34d399" : dep.uptimePct > 0 ? "#f59e0b" : "#f87171" }}>
-          {dep.uptime}
-        </div>
-        <div className="font-mono text-[11px] text-[#8b90a0]">
-          {dep.monthlyCost > 0 ? `$${dep.monthlyCost.toFixed(2)}/mo` : "—"}
-        </div>
-        <motion.div
-          animate={{ rotate: expanded ? 180 : 0 }}
-          className="text-[#4a4f62] flex items-center justify-center"
-        >
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <polyline points="6 9 12 15 18 9"/>
-          </svg>
-        </motion.div>
-      </motion.div>
+    <div
+      className="grid items-center px-4 py-3.5 hover:bg-white/[0.02] transition-colors"
+      style={{ gridTemplateColumns: "1fr 110px 130px 1fr 100px 120px", borderBottom: "1px solid rgba(255,255,255,0.04)" }}
+    >
+      <div>
+        <div className="font-mono text-[12px] text-[#f0f2f5]">{dep.deploymentId}</div>
+        <div className="text-[10px] text-[#4a4f62] truncate max-w-xs mt-0.5">{dep.prompt}</div>
+      </div>
 
-      <AnimatePresence>
-        {expanded && (
-          <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: "auto", opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.25, ease: "easeOut" }}
-            className="overflow-hidden"
-            style={{ background: "rgba(255,255,255,0.01)", borderBottom: "1px solid rgba(255,255,255,0.04)" }}
-          >
-            <div className="p-4 grid grid-cols-2 gap-4">
-              {/* Services */}
-              <div>
-                <div className="text-[9px] font-mono text-[#4a4f62] uppercase tracking-widest mb-3">Services</div>
-                <div className="space-y-2.5">
-                  {dep.services.map((svc) => (
-                    <div key={svc.key}>
-                      <div className="flex items-center justify-between mb-1">
-                        <span className="text-[11px] text-[#8b90a0]">{svc.label}</span>
-                        <StatusBadge status={svc.status} />
-                      </div>
-                      <div className="h-1 rounded-full overflow-hidden" style={{ background: "rgba(255,255,255,0.05)" }}>
-                        <div
-                          className="h-full rounded-full transition-all duration-500"
-                          style={{
-                            width: `${svc.progress}%`,
-                            background: svc.status === "live" ? "#34d399" : svc.status === "failed" ? "#f87171" : "#f59e0b",
-                          }}
-                        />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
+      <StatusBadge status={normalized} />
 
-              {/* Metrics */}
-              <div>
-                <div className="text-[9px] font-mono text-[#4a4f62] uppercase tracking-widest mb-3">Live Metrics</div>
-                <div className="grid grid-cols-2 gap-2">
-                  {dep.metrics.map((m) => (
-                    <div key={m.label} className="rounded-lg p-2.5" style={{ background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.04)" }}>
-                      <div className="text-[9px] font-mono text-[#4a4f62] mb-1">{m.label}</div>
-                      <div className="font-mono text-[12px] text-[#f0f2f5]">{m.value}</div>
-                    </div>
-                  ))}
-                </div>
+      <div className="font-mono text-[11px] text-[#8b90a0]">{dep.serviceId || "—"}</div>
 
-                <div className="mt-3 flex items-center gap-2">
-                  <div className="text-[10px] font-mono text-[#4a4f62]">
-                    Commit <span className="text-[#4fc3f7]">{dep.commitHash}</span> · {dep.branch}
-                  </div>
-                </div>
-                <div className="text-[10px] font-mono text-[#4a4f62] mt-1">
-                  URL: <a href={`https://${dep.url}`} target="_blank" rel="noopener noreferrer" className="text-[#4fc3f7] hover:underline">{dep.url}</a>
-                </div>
-              </div>
-            </div>
-          </motion.div>
+      <div className="font-mono text-[11px] text-[#8b90a0] truncate pr-3">
+        {dep.serviceUrl ? (
+          <a href={dep.serviceUrl} target="_blank" rel="noopener noreferrer" className="text-[#4fc3f7] hover:underline">
+            {dep.serviceUrl}
+          </a>
+        ) : (
+          "Awaiting healthy URL"
         )}
-      </AnimatePresence>
+      </div>
+
+      <div className="font-mono text-[11px] text-[#8b90a0]">
+        {new Date(dep.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+      </div>
+
+      <button
+        onClick={onRefresh}
+        disabled={refreshing}
+        className="text-[10px] font-mono px-2 py-1 rounded justify-self-start"
+        style={{ background: "rgba(255,255,255,0.06)", color: "#e2e8f0", opacity: refreshing ? 0.5 : 1 }}
+      >
+        {refreshing ? "..." : "Refresh"}
+      </button>
     </div>
   );
 }
 
 export default function DeploymentsPage() {
-  const liveCount = MOCK_DEPLOYMENTS.filter((d) => d.status === "live").length;
-  const totalCost = MOCK_DEPLOYMENTS.reduce((sum, d) => sum + d.monthlyCost, 0);
+  const apiBaseUrl = useSettingsStore((s) => s.apiBaseUrl);
+  const [deployments, setDeployments] = useState<LiveBuildDeployment[]>(() => getSavedDeployments());
+  const [refreshingId, setRefreshingId] = useState<string | null>(null);
+
+  const liveCount = useMemo(
+    () => deployments.filter((item) => normalizeStatus(item.status) === "live").length,
+    [deployments]
+  );
+  const failedCount = useMemo(
+    () => deployments.filter((item) => normalizeStatus(item.status) === "failed").length,
+    [deployments]
+  );
+
+  useEffect(() => {
+    setDeployments(getSavedDeployments());
+  }, []);
+
+  const refreshOne = async (deploymentId: string) => {
+    setRefreshingId(deploymentId);
+    try {
+      await refreshBuildDeployment(deploymentId, apiBaseUrl || undefined);
+      setDeployments(getSavedDeployments());
+    } finally {
+      setRefreshingId(null);
+    }
+  };
+
+  const refreshAll = async () => {
+    for (const dep of deployments) {
+      await refreshOne(dep.deploymentId);
+    }
+  };
 
   return (
     <div className="p-6">
       <PageHeader
         tag="Infrastructure"
         title="Deployments"
-        subtitle="All active and historical deployments managed by the Architect Agent."
-        actions={<Btn variant="primary" size="sm">New Deployment</Btn>}
+        subtitle="Live Build with Locus deployment history and current status."
+        actions={
+          <button
+            onClick={refreshAll}
+            className="text-[11px] font-mono px-3 py-1.5 rounded-lg"
+            style={{ background: "rgba(255,255,255,0.06)", color: "#e2e8f0", border: "1px solid rgba(255,255,255,0.08)" }}
+          >
+            Refresh All
+          </button>
+        }
       />
 
       <div className="grid grid-cols-4 gap-3 mb-6">
-        <MetricCard label="Total Deployments" value={MOCK_DEPLOYMENTS.length.toString()} color="#4fc3f7" />
+        <MetricCard label="Total Deployments" value={deployments.length.toString()} color="#4fc3f7" />
         <MetricCard label="Live" value={liveCount.toString()} color="#34d399" />
-        <MetricCard label="Failed" value="1" color="#f87171" />
-        <MetricCard label="Monthly Cost" value={`$${totalCost.toFixed(2)}`} color="#8b90a0" />
+        <MetricCard label="Failed" value={failedCount.toString()} color="#f87171" />
+        <MetricCard label="Queued/Deploying" value={(deployments.length - liveCount - failedCount).toString()} color="#f59e0b" />
       </div>
 
       <Panel padding={false}>
         {/* Table header */}
         <div
           className="grid px-4 py-2.5"
-          style={{ gridTemplateColumns: "1fr 100px 100px 80px 80px 100px 44px", borderBottom: "1px solid rgba(255,255,255,0.05)" }}
+          style={{ gridTemplateColumns: "1fr 110px 130px 1fr 100px 120px", borderBottom: "1px solid rgba(255,255,255,0.05)" }}
         >
-          {["Deployment", "Status", "Environment", "Region", "Uptime", "Cost", ""].map((h) => (
+          {["Deployment", "Status", "Service", "URL", "Created", "Actions"].map((h) => (
             <div key={h} className="text-[9px] font-mono text-[#4a4f62] uppercase tracking-widest">{h}</div>
           ))}
         </div>
 
-        {MOCK_DEPLOYMENTS.map((dep) => (
-          <DeploymentRow key={dep.id} dep={dep} />
-        ))}
+        {deployments.length === 0 ? (
+          <div className="px-4 py-8 text-[12px] text-[#8b90a0]">
+            No live deployments yet. Launch a mission in Live mode to create a Build with Locus deployment.
+          </div>
+        ) : (
+          deployments.map((dep) => (
+            <DeploymentRow
+              key={dep.deploymentId}
+              dep={dep}
+              refreshing={refreshingId === dep.deploymentId}
+              onRefresh={() => refreshOne(dep.deploymentId)}
+            />
+          ))
+        )}
       </Panel>
     </div>
   );
