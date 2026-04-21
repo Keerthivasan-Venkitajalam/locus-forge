@@ -10,6 +10,10 @@ import { useCountUp } from "@/hooks/useCountUp";
 
 // Mini sparkline
 function Sparkline({ data, color, h = 36 }: { data: number[]; color: string; h?: number }) {
+  if (data.length < 2) {
+    return null;
+  }
+
   const max = Math.max(...data), min = Math.min(...data), range = max - min || 1;
   const w = 120;
   const pts = data.map((v, i) => `${(i / (data.length - 1)) * w},${h - ((v - min) / range) * h * 0.9}`);
@@ -75,7 +79,15 @@ const ENV_BADGE: Record<string, string> = {
 export default function DashboardPage() {
   const [activeTab, setActiveTab] = useState<"builds" | "activity">("builds");
   const liveAgents = useStore((s) => s.agents);
+  const wallets = useStore((s) => s.wallets);
+  const totalSpent = useStore((s) => s.totalSpent);
+  const dailyBudget = useStore((s) => s.dailyBudget);
   const activeCount = Object.values(liveAgents).filter((v) => v === "active").length;
+  const successfulBuilds = MOCK_RECENT_BUILDS.filter((b) => b.status === "live").length;
+  const successRate = MOCK_RECENT_BUILDS.length > 0
+    ? ((successfulBuilds / MOCK_RECENT_BUILDS.length) * 100).toFixed(1)
+    : "0.0";
+  const spentPct = dailyBudget > 0 ? Math.min(100, (totalSpent / dailyBudget) * 100) : 0;
 
   return (
     <div className="p-6 space-y-6 max-w-[1400px]">
@@ -100,10 +112,10 @@ export default function DashboardPage() {
 
       {/* Stats */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard label="Deployments (Today)"  value={MOCK_STATS.deploymentsToday}  color="#38bdf8" delta="+3 vs yesterday" deltaUp spark={DEPLOY_TREND} />
-        <StatCard label="Success Rate"          value={`${MOCK_STATS.successRate}%`}  color="#10b981" delta="+0.2% this week" deltaUp />
-        <StatCard label="Avg Deploy Time"       value={`${MOCK_STATS.avgDeployTime}s`} color="#a78bfa" delta="-0.8s vs last week" deltaUp />
-        <StatCard label="Budget Used (Today)"   value={`${MOCK_STATS.budgetUsed}%`}   color="#f59e0b" delta="$124.60 of $500" />
+        <StatCard label="Deployments (Today)"  value={successfulBuilds} color="#38bdf8" spark={DEPLOY_TREND} />
+        <StatCard label="Success Rate"         value={`${successRate}%`} color="#10b981" />
+        <StatCard label="Avg Deploy Time"      value={`${MOCK_STATS.avgDeployTime}s`} color="#a78bfa" />
+        <StatCard label="Budget Used (Today)"  value={`${spentPct.toFixed(1)}%`} color="#f59e0b" delta={`$${totalSpent.toFixed(2)} of $${dailyBudget.toFixed(2)}`} />
       </div>
 
       <div className="grid grid-cols-3 gap-4">
@@ -227,17 +239,17 @@ export default function DashboardPage() {
           <div className="card p-4">
             <div className="flex items-center justify-between mb-3">
               <h3 className="font-display font-semibold text-[13px]">Spend Trend</h3>
-              <span className="font-mono text-[11px] text-[#10b981]">+12% this month</span>
+              <span className="font-mono text-[11px] text-[#10b981]">Demo cap $5.00</span>
             </div>
             <div className="mb-2">
-              <span className="font-display font-bold text-[22px]">$124.60</span>
-              <span className="text-[11px] text-[var(--t2)] ml-2">of $500 daily</span>
+              <span className="font-display font-bold text-[22px]">${totalSpent.toFixed(2)}</span>
+              <span className="text-[11px] text-[var(--t2)] ml-2">of ${dailyBudget.toFixed(2)} daily</span>
             </div>
             <div className="h-1.5 rounded-full overflow-hidden mb-3" style={{ background: "var(--bg3)" }}>
               <motion.div className="h-full rounded-full"
                 style={{ background: "linear-gradient(90deg,#3b82f6,#6366f1)" }}
                 initial={{ width: 0 }}
-                animate={{ width: "24.9%" }}
+                animate={{ width: `${spentPct}%` }}
                 transition={{ duration: 0.9, ease: "easeOut" }}
               />
             </div>
@@ -279,9 +291,9 @@ export default function DashboardPage() {
             </div>
             <div className="space-y-2.5">
               {[
-                { label: "Architect", balance: 1284.50, color: "#38bdf8" },
-                { label: "Assessor",  balance: 612.18,  color: "#fbbf24" },
-                { label: "Escrow",    balance: 48902.0, color: "#34d399" },
+                { label: "Architect", balance: wallets.architect, color: "#38bdf8" },
+                { label: "Assessor",  balance: wallets.assessor,  color: "#fbbf24" },
+                { label: "Escrow",    balance: wallets.escrow,    color: "#34d399" },
               ].map((w) => (
                 <div key={w.label} className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
