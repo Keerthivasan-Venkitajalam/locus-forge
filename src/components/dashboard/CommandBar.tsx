@@ -1,6 +1,8 @@
 import { useState, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useStore } from "@/store/sim";
+import { useSettingsStore } from "@/store/settingsStore";
+import { startLiveRun } from "@/lib/locusRuntimeApi";
 
 const SUGGESTIONS = [
   "Deploy a Next.js SaaS starter with Stripe billing and auth",
@@ -16,18 +18,54 @@ export function CommandBar() {
     reset: s.reset,
     completed: s.completed,
   }));
+  const simulationMode = useSettingsStore((s) => s.simulationMode);
+  const apiBaseUrl = useSettingsStore((s) => s.apiBaseUrl);
 
   const [prompt, setPrompt] = useState("");
   const [focused, setFocused] = useState(false);
   const [showSuggestions, setShowSuggestions] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const canSubmit = prompt.trim().length > 3 && !running;
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (!canSubmit) return;
-    start(prompt.trim());
-    setShowSuggestions(false);
+    const value = prompt.trim();
+    setErrorMessage(null);
+
+    try {
+      if (simulationMode) {
+        start(value);
+      } else {
+        const live = await startLiveRun(value, apiBaseUrl);
+        const mission = {
+          ...live.mission,
+          summary: `${live.mission.summary} Live run started with Pay with Locus + Build with Locus.`,
+          buildSteps: [
+            `Build with Locus deployment queued: ${live.deployment.deploymentId}`,
+            live.deployment.serviceUrl
+              ? `Service endpoint: ${live.deployment.serviceUrl}`
+              : "Service URL will appear when deployment reaches healthy.",
+            ...(live.mission.buildSteps || []),
+          ],
+          escrowActions: [
+            `Pay with Locus checkout created: ${live.checkout.id}`,
+            `Checkout URL: ${live.checkout.checkoutUrl}`,
+            ...(live.mission.escrowActions || []),
+          ],
+        };
+
+        start(value, mission);
+
+        if (live.checkout.checkoutUrl) {
+          window.open(live.checkout.checkoutUrl, "_blank", "noopener,noreferrer");
+        }
+      }
+      setShowSuggestions(false);
+    } catch (error) {
+      setErrorMessage((error as Error).message || "Mission start failed");
+    }
   };
 
   const handleKey = (e: React.KeyboardEvent) => {
@@ -37,6 +75,12 @@ export function CommandBar() {
 
   return (
     <div className="relative">
+      {errorMessage && (
+        <div className="mb-2 rounded-xl px-3 py-2 text-[11px] font-mono"
+          style={{ background: "rgba(239,68,68,0.12)", color: "#fca5a5", border: "1px solid rgba(239,68,68,0.3)" }}>
+          {errorMessage}
+        </div>
+      )}
       <motion.div
         animate={{
           boxShadow: focused
