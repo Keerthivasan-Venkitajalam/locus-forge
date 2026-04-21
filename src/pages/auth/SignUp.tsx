@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
+import { BrandLogo } from "@/components/shared/BrandLogo";
 
 export default function SignUp() {
   const navigate = useNavigate();
@@ -47,15 +48,9 @@ export default function SignUp() {
     <div className="min-h-screen flex items-center justify-center p-6" style={{ background: "var(--bg0)" }}>
       <div className="w-full max-w-[420px]">
         <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }}>
-          <Link to="/" className="flex items-center gap-2.5 justify-center mb-8">
-            <div className="w-8 h-8 rounded-xl flex items-center justify-center"
-              style={{ background: "linear-gradient(135deg,#3b82f6,#6366f1)" }}>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5">
-                <polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5 12 2"/>
-              </svg>
-            </div>
-            <span className="font-display font-bold text-[16px]">Locus Forge</span>
-          </Link>
+          <div className="flex justify-center mb-8">
+            <BrandLogo compact />
+          </div>
 
           <div className="mb-7 text-center">
             <h1 className="font-display font-bold text-[26px] text-white mb-1.5">Create your account</h1>

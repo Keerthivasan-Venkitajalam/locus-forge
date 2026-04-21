@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
+import { BrandLogo } from "@/components/shared/BrandLogo";
 
 export default function SignIn() {
   const navigate = useNavigate();
@@ -38,15 +39,7 @@ export default function SignIn() {
         <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-72 h-72 rounded-full blur-[120px] opacity-15"
           style={{ background: "radial-gradient(circle, #3b82f6, #6366f1)" }} />
 
-        <Link to="/" className="flex items-center gap-3 relative z-10">
-          <div className="w-9 h-9 rounded-xl flex items-center justify-center"
-            style={{ background: "linear-gradient(135deg,#3b82f6,#6366f1)" }}>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5">
-              <polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5 12 2"/>
-            </svg>
-          </div>
-          <span className="font-display font-bold text-[16px] text-white">Locus Forge</span>
-        </Link>
+        <BrandLogo withTagline className="relative z-10" textClassName="text-white" />
 
         <div className="relative z-10 space-y-8">
           <div className="font-display font-bold text-[30px] leading-[1.15] text-white">
@@ -80,14 +73,8 @@ export default function SignIn() {
           transition={{ duration: 0.35 }}
           className="w-full max-w-[360px]"
         >
-          <div className="lg:hidden flex items-center gap-2.5 mb-8 justify-center">
-            <div className="w-8 h-8 rounded-xl flex items-center justify-center"
-              style={{ background: "linear-gradient(135deg,#3b82f6,#6366f1)" }}>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5">
-                <polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5 12 2"/>
-              </svg>
-            </div>
-            <span className="font-display font-bold text-[15px]">Locus Forge</span>
+          <div className="lg:hidden mb-8 flex justify-center">
+            <BrandLogo compact />
           </div>
 
           <div className="mb-7">
