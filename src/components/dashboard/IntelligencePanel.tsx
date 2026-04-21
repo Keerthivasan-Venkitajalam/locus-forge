@@ -72,7 +72,8 @@ export function IntelligencePanel() {
     }
   }, [logs.length]);
 
-  const spentPct = Math.min(100, (totalSpent / dailyBudget) * 100);
+  const safeBudget = dailyBudget > 0 ? dailyBudget : 1;
+  const spentPct = Math.min(100, (totalSpent / safeBudget) * 100);
 
   return (
     <div className="flex flex-col gap-3 h-full">
