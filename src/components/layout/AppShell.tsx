@@ -3,6 +3,7 @@ import { Outlet, useLocation, Link, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { MOCK_USER, MOCK_NOTIFICATIONS } from "@/data/mockData";
 import { cn } from "@/lib/utils";
+import { BrandLogo } from "@/components/shared/BrandLogo";
 
 // ── Icons ─────────────────────────────────────────────────────────
 const Icon = {
@@ -261,27 +262,7 @@ function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => 
     >
       {/* Logo */}
       <div className="flex items-center px-3 h-14 flex-shrink-0" style={{ borderBottom: "1px solid var(--b0)" }}>
-        <Link to="/" className="flex items-center gap-2.5 min-w-0">
-          <div className="w-8 h-8 rounded-lg flex-shrink-0 flex items-center justify-center"
-            style={{ background: "linear-gradient(135deg,#3b82f6,#6366f1)" }}>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5">
-              <polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5 12 2"/>
-            </svg>
-          </div>
-          <AnimatePresence>
-            {!collapsed && (
-              <motion.span
-                initial={{ opacity: 0, x: -6 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -6 }}
-                transition={{ duration: 0.15 }}
-                className="font-display font-bold text-[14px] text-[var(--t0)] whitespace-nowrap"
-              >
-                Locus Forge
-              </motion.span>
-            )}
-          </AnimatePresence>
-        </Link>
+        <BrandLogo compact showText={!collapsed} className="min-w-0" textClassName="whitespace-nowrap" />
       </div>
 
       {/* Nav */}
