@@ -12,16 +12,16 @@ interface WalletStore {
 
 export const useWalletStore = create<WalletStore>((set) => ({
   wallets: {
-    architect: 1284.5,
-    assessor: 612.18,
-    escrow: 48902.0,
-    user: 12480.0,
+    architect: 0,
+    assessor: 0,
+    escrow: 0,
+    user: 0,
   },
-  dailyLimit: 500,
-  monthlyLimit: 5000,
-  totalSpent: 124.6,
-  setDailyLimit: (n) => set({ dailyLimit: n }),
-  setMonthlyLimit: (n) => set({ monthlyLimit: n }),
+  dailyLimit: 5,
+  monthlyLimit: 5,
+  totalSpent: 0,
+  setDailyLimit: (n) => set({ dailyLimit: Math.max(0, Math.min(5, n || 0)) }),
+  setMonthlyLimit: (n) => set({ monthlyLimit: Math.max(0, Math.min(5, n || 0)) }),
   updateWallet: (key, amount) =>
     set((s) => ({ wallets: { ...s.wallets, [key]: Math.max(0, (s.wallets[key] ?? 0) + amount) } })),
 }));
