@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { motion, useScroll, useTransform, AnimatePresence } from "framer-motion";
+import { BrandLogo } from "@/components/shared/BrandLogo";
 
 // Canvas network background
 function NetworkBg() {
@@ -148,15 +149,7 @@ export default function Landing() {
         className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-8 h-16"
         style={{ background: "rgba(7,8,9,0.85)", borderBottom: "1px solid rgba(255,255,255,0.05)", backdropFilter: "blur(20px)" }}
       >
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl flex items-center justify-center"
-            style={{ background: "linear-gradient(135deg,#3b82f6,#6366f1)" }}>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5">
-              <polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5 12 2"/>
-            </svg>
-          </div>
-          <span className="font-display font-bold text-[15px]">Locus Forge</span>
-        </div>
+        <BrandLogo compact className="text-white" />
 
         <div className="hidden md:flex items-center gap-7 text-[13px]" style={{ color: "var(--t2)" }}>
           {[["Features","#features"],["How it works","#how"],["Pricing","#pricing"],["Architecture","/architecture"]].map(([l,h]) =>
@@ -204,11 +197,11 @@ export default function Landing() {
             className="font-display font-black leading-[0.95] tracking-[-0.04em] mb-6"
             style={{ fontSize: "clamp(48px,7.5vw,96px)" }}
           >
-            <span style={{ color: "white" }}>Autonomous agents</span>
+            <span style={{ color: "white" }}>Build with Locus.</span>
             <br />
-            <span className="grad-text">that build, audit,</span>
+            <span className="grad-text-loop">Audit. Pay. Repeat.</span>
             <br />
-            <span style={{ color: "white" }}>and pay.</span>
+            <span style={{ color: "white" }}>Autonomous by design.</span>
           </motion.h1>
 
           <motion.p
@@ -218,8 +211,8 @@ export default function Landing() {
             className="text-[17px] mb-10 mx-auto max-w-xl leading-relaxed"
             style={{ color: "var(--t2)", fontWeight: 300 }}
           >
-            Deploy production-grade software with zero human intervention.
-            AI agents build, assess security, and settle payments — fully on-chain.
+            A closed-loop machine economy: Architect builds and deploys, Assessor audits security,
+            Escrow settles with Pay with Locus — continuously, verifiably, on-chain.
           </motion.p>
 
           <motion.div
@@ -475,15 +468,7 @@ export default function Landing() {
       {/* Footer */}
       <footer style={{ borderTop: "1px solid var(--b0)", padding: "28px 32px" }}>
         <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-2.5">
-            <div className="w-7 h-7 rounded-lg flex items-center justify-center"
-              style={{ background: "linear-gradient(135deg,#3b82f6,#6366f1)" }}>
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5">
-                <polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5 12 2"/>
-              </svg>
-            </div>
-            <span className="font-display font-bold text-[13px]">Locus Forge</span>
-          </div>
+          <BrandLogo compact textClassName="hidden sm:block" />
           <div className="flex items-center gap-6 text-[12px]" style={{ color: "var(--t3)" }}>
             {[["Privacy","#"],["Terms","#"],["Security","#"],["Status","#"],["Docs","#"]].map(([l,h]) => (
               <a key={l} href={h} className="hover:text-white transition-colors">{l}</a>
