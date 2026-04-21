@@ -94,6 +94,12 @@ body {
   -webkit-text-fill-color: transparent;
   background-clip: text;
 }
+.grad-text-loop {
+  background: linear-gradient(135deg, #38bdf8 0%, #34d399 52%, #f59e0b 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
 .grad-text-blue {
   background: linear-gradient(135deg, #60a5fa, #818cf8);
   -webkit-background-clip: text;
