@@ -2,6 +2,8 @@ import { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useStore } from "@/store/sim";
 import { Link } from "react-router-dom";
+import { useSettingsStore } from "@/store/settingsStore";
+import { startLiveRun } from "@/lib/locusRuntimeApi";
 
 const SUGGESTIONS = [
   "Deploy a Next.js SaaS starter with Stripe billing and auth",
@@ -139,9 +141,12 @@ export default function ConsolePage() {
   const start        = useStore((s) => s.start);
   const reset        = useStore((s) => s.reset);
   const dismissComplete = useStore((s) => s.dismissComplete);
+  const simulationMode = useSettingsStore((s) => s.simulationMode);
+  const apiBaseUrl = useSettingsStore((s) => s.apiBaseUrl);
 
   const [input, setInput] = useState("");
   const [showSugg, setShowSugg] = useState(false);
+  const [deployError, setDeployError] = useState<string | null>(null);
   const logRef   = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -151,11 +156,45 @@ export default function ConsolePage() {
 
   const canDeploy = input.trim().length > 4 && !running;
 
-  const handleDeploy = () => {
+  const handleDeploy = async () => {
     if (!canDeploy) return;
-    start(input.trim());
-    setInput("");
-    setShowSugg(false);
+    const prompt = input.trim();
+    setDeployError(null);
+
+    try {
+      if (simulationMode) {
+        start(prompt);
+      } else {
+        const live = await startLiveRun(prompt, apiBaseUrl);
+        const mission = {
+          ...live.mission,
+          summary: `${live.mission.summary} Live run started with Pay with Locus + Build with Locus.`,
+          buildSteps: [
+            `Build with Locus deployment queued: ${live.deployment.deploymentId}`,
+            live.deployment.serviceUrl
+              ? `Service endpoint: ${live.deployment.serviceUrl}`
+              : "Service URL will appear when deployment reaches healthy.",
+            ...(live.mission.buildSteps || []),
+          ],
+          escrowActions: [
+            `Pay with Locus checkout created: ${live.checkout.id}`,
+            `Checkout URL: ${live.checkout.checkoutUrl}`,
+            ...(live.mission.escrowActions || []),
+          ],
+        };
+
+        start(prompt, mission);
+
+        if (live.checkout.checkoutUrl) {
+          window.open(live.checkout.checkoutUrl, "_blank", "noopener,noreferrer");
+        }
+      }
+
+      setInput("");
+      setShowSugg(false);
+    } catch (error) {
+      setDeployError((error as Error).message || "Failed to start mission");
+    }
   };
 
   return (
@@ -199,6 +238,12 @@ export default function ConsolePage() {
         <div className="flex flex-col flex-1 min-w-0">
           {/* Prompt bar */}
           <div className="px-4 py-3 flex-shrink-0 relative" style={{ borderBottom: "1px solid var(--b0)" }}>
+            {deployError && (
+              <div className="mb-2 rounded-lg px-3 py-2 text-[11px] font-mono"
+                style={{ background: "rgba(239,68,68,0.12)", color: "#fca5a5", border: "1px solid rgba(239,68,68,0.35)" }}>
+                {deployError}
+              </div>
+            )}
             <div className="flex items-center gap-3 px-4 py-2.5 rounded-xl"
               style={{ background: "var(--bg2)", border: `1px solid ${canDeploy ? "rgba(59,130,246,0.3)" : "var(--b2)"}` }}>
               <span className="font-mono text-[13px] text-[var(--t2)] flex-shrink-0">❯</span>
