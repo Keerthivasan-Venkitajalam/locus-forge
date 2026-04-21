@@ -1,29 +1,42 @@
+import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
-import { MOCK_PAYMENT_HISTORY } from "@/data/mockData";
 import { useStore } from "@/store/sim";
 import { useCountUp } from "@/hooks/useCountUp";
+import { useSettingsStore } from "@/store/settingsStore";
+import {
+  getSavedCheckouts,
+  refreshCheckoutSession,
+  type LiveCheckoutSession,
+} from "@/lib/locusRuntimeApi";
+
+const DEMO_TRANSACTION_LIMIT_USD = 5;
 
 const WALLETS_DEF = [
-  { key: "architect" as const, label: "Architect Agent",  role: "Build & Deploy",   color: "#38bdf8", max: 5000   },
-  { key: "assessor"  as const, label: "Assessor Agent",   role: "Security & Audit", color: "#fbbf24", max: 2000   },
-  { key: "escrow"    as const, label: "Escrow Agent",     role: "Programmable Pay", color: "#34d399", max: 100000 },
-  { key: "user"      as const, label: "Your Wallet",      role: "Owner",            color: "#6366f1", max: 50000  },
+  { key: "architect" as const, label: "Architect Agent",  role: "Build & Deploy",   color: "#38bdf8", max: DEMO_TRANSACTION_LIMIT_USD },
+  { key: "assessor"  as const, label: "Assessor Agent",   role: "Security & Audit", color: "#fbbf24", max: DEMO_TRANSACTION_LIMIT_USD },
+  { key: "escrow"    as const, label: "Escrow Agent",     role: "Programmable Pay", color: "#34d399", max: DEMO_TRANSACTION_LIMIT_USD },
+  { key: "user"      as const, label: "Your Wallet",      role: "Owner",            color: "#6366f1", max: DEMO_TRANSACTION_LIMIT_USD },
 ];
 
-const KIND_STYLE: Record<string, { bg: string; color: string }> = {
-  Deployment: { bg: "rgba(59,130,246,0.1)",  color: "#60a5fa" },
-  Bounty:     { bg: "rgba(52,211,153,0.1)",  color: "#34d399" },
-  Infra:      { bg: "rgba(148,163,184,0.1)", color: "#94a3b8" },
-  Scan:       { bg: "rgba(251,191,36,0.1)",  color: "#fbbf24" },
-  Refund:     { bg: "rgba(167,139,250,0.1)", color: "#a78bfa" },
-  Stake:      { bg: "rgba(255,255,255,0.06)","color": "#e2e8f0" },
+const KIND_STYLE: Record<string, { bg: string; color: string; label: string }> = {
+  deployment: { bg: "rgba(59,130,246,0.1)",  color: "#60a5fa", label: "Deploy" },
+  bounty:     { bg: "rgba(52,211,153,0.1)",  color: "#34d399", label: "Bounty" },
+  infra:      { bg: "rgba(148,163,184,0.1)", color: "#94a3b8", label: "Infra" },
+  scan:       { bg: "rgba(251,191,36,0.1)",  color: "#fbbf24", label: "Scan" },
 };
 
 const STATUS_STYLE: Record<string, string> = {
   confirmed: "badge-green",
   pending:   "badge-amber",
   failed:    "badge-red",
+};
+
+const CHECKOUT_STATUS_STYLE: Record<string, { bg: string; color: string }> = {
+  PAID: { bg: "rgba(52,211,153,0.12)", color: "#34d399" },
+  PENDING: { bg: "rgba(251,191,36,0.12)", color: "#fbbf24" },
+  EXPIRED: { bg: "rgba(239,68,68,0.12)", color: "#f87171" },
+  CANCELLED: { bg: "rgba(239,68,68,0.12)", color: "#f87171" },
 };
 
 function WalletCard({ def }: { def: typeof WALLETS_DEF[0] }) {
@@ -73,12 +86,39 @@ function WalletCard({ def }: { def: typeof WALLETS_DEF[0] }) {
 }
 
 export default function PaymentsPage() {
+  const apiBaseUrl = useSettingsStore((s) => s.apiBaseUrl);
+
+  const [checkouts, setCheckouts] = useState<LiveCheckoutSession[]>(() => getSavedCheckouts());
+  const [refreshingSessionId, setRefreshingSessionId] = useState<string | null>(null);
+
   const totalSpent = useStore((s) => s.totalSpent);
   const arch = useStore((s) => s.wallets.architect);
   const assess = useStore((s) => s.wallets.assessor);
   const escrow = useStore((s) => s.wallets.escrow);
   const user = useStore((s) => s.wallets.user);
+  const txs = useStore((s) => s.transactions);
   const total = arch + assess + escrow + user;
+
+  const requestedVolume = useMemo(
+    () => checkouts.reduce((sum, item) => sum + (typeof item.amountUsd === "number" ? item.amountUsd : 0), 0),
+    [checkouts]
+  );
+
+  const remainingCap = Math.max(0, DEMO_TRANSACTION_LIMIT_USD - requestedVolume);
+
+  useEffect(() => {
+    setCheckouts(getSavedCheckouts());
+  }, []);
+
+  const refreshSession = async (sessionId: string) => {
+    setRefreshingSessionId(sessionId);
+    try {
+      await refreshCheckoutSession(sessionId, apiBaseUrl || undefined);
+      setCheckouts(getSavedCheckouts());
+    } finally {
+      setRefreshingSessionId(null);
+    }
+  };
 
   return (
     <div className="p-6 max-w-[1100px]">
@@ -97,14 +137,74 @@ export default function PaymentsPage() {
         {[
           { label: "Total Held",     value: `$${total.toLocaleString("en-US", { minimumFractionDigits: 2 })}`, color: "#38bdf8" },
           { label: "Total Spent",    value: `$${totalSpent.toFixed(2)}`,  color: "var(--t0)" },
-          { label: "Escrow Reserve", value: `$${escrow.toLocaleString("en-US", { minimumFractionDigits: 2 })}`, color: "#34d399" },
-          { label: "Budget Used",    value: `${((totalSpent / 500) * 100).toFixed(1)}%`,                        color: "#f59e0b" },
+          { label: "Checkout Volume", value: `$${requestedVolume.toFixed(2)}`, color: "#34d399" },
+          { label: "Demo Cap Left",  value: `$${remainingCap.toFixed(2)}`, color: "#f59e0b" },
         ].map((s) => (
           <div key={s.label} className="card p-4">
             <div className="text-[10px] font-mono text-[var(--t3)] uppercase tracking-wider mb-2">{s.label}</div>
             <div className="font-display font-bold text-[20px]" style={{ color: s.color }}>{s.value}</div>
           </div>
         ))}
+      </div>
+
+      <div className="card overflow-hidden mb-6">
+        <div className="flex items-center justify-between px-5 py-4" style={{ borderBottom: "1px solid var(--b1)" }}>
+          <div>
+            <div className="text-[10px] font-mono text-[var(--t3)] uppercase tracking-wider mb-0.5">Pay with Locus</div>
+            <h3 className="font-display font-semibold text-[14px]">Checkout Sessions</h3>
+          </div>
+          <span className="text-[11px] text-[var(--t2)]">{checkouts.length} sessions</span>
+        </div>
+
+        <div className="grid px-5 py-2" style={{ gridTemplateColumns: "120px 90px 90px 1fr 140px", borderBottom: "1px solid var(--b0)" }}>
+          {["Session", "Amount", "Status", "Prompt", "Actions"].map((h) => (
+            <div key={h} className="text-[9px] font-mono text-[var(--t3)] uppercase tracking-wider">{h}</div>
+          ))}
+        </div>
+
+        {checkouts.length === 0 ? (
+          <div className="px-5 py-6 text-[12px] text-[var(--t2)]">
+            No live checkout sessions yet. Launch a mission in Live mode to create a Pay with Locus checkout.
+          </div>
+        ) : (
+          checkouts.map((session) => {
+            const status = (session.status || "PENDING").toUpperCase();
+            const statusStyle = CHECKOUT_STATUS_STYLE[status] || CHECKOUT_STATUS_STYLE.PENDING;
+            const sessionShort = `${session.id.slice(0, 10)}...`;
+
+            return (
+              <div
+                key={session.id}
+                className="grid items-center px-5 py-2.5 hover:bg-white/[0.02] transition-colors"
+                style={{ gridTemplateColumns: "120px 90px 90px 1fr 140px", borderBottom: "1px solid var(--b0)" }}
+              >
+                <span className="font-mono text-[10px] text-[var(--t3)]" title={session.id}>{sessionShort}</span>
+                <span className="font-mono text-[12px] text-[var(--t0)]">${session.amountUsd.toFixed(2)}</span>
+                <span className="badge text-[9px]" style={{ background: statusStyle.bg, color: statusStyle.color, border: "none" }}>
+                  {status}
+                </span>
+                <span className="text-[11px] text-[var(--t2)] truncate pr-3">{session.prompt}</span>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => window.open(session.checkoutUrl, "_blank", "noopener,noreferrer")}
+                    className="text-[10px] font-mono px-2 py-1 rounded"
+                    style={{ background: "rgba(59,130,246,0.12)", color: "#60a5fa" }}
+                  >
+                    Open
+                  </button>
+                  <button
+                    onClick={() => refreshSession(session.id)}
+                    disabled={refreshingSessionId === session.id}
+                    className="text-[10px] font-mono px-2 py-1 rounded"
+                    style={{ background: "rgba(255,255,255,0.06)", color: "var(--t1)", opacity: refreshingSessionId === session.id ? 0.5 : 1 }}
+                  >
+                    {refreshingSessionId === session.id ? "..." : "Refresh"}
+                  </button>
+                </div>
+              </div>
+            );
+          })
+        )}
       </div>
 
       {/* Wallet cards */}
@@ -117,9 +217,9 @@ export default function PaymentsPage() {
         <div className="flex items-center justify-between px-5 py-4" style={{ borderBottom: "1px solid var(--b1)" }}>
           <div>
             <div className="text-[10px] font-mono text-[var(--t3)] uppercase tracking-wider mb-0.5">History</div>
-            <h3 className="font-display font-semibold text-[14px]">Payment History</h3>
+            <h3 className="font-display font-semibold text-[14px]">Ledger Transactions</h3>
           </div>
-          <span className="text-[11px] text-[var(--t2)]">{MOCK_PAYMENT_HISTORY.length} transactions</span>
+          <span className="text-[11px] text-[var(--t2)]">{txs.length} transactions</span>
         </div>
 
         <div className="grid px-5 py-2" style={{ gridTemplateColumns: "80px 1fr 1fr 80px 80px 90px", borderBottom: "1px solid var(--b0)" }}>
@@ -128,8 +228,8 @@ export default function PaymentsPage() {
           ))}
         </div>
 
-        {MOCK_PAYMENT_HISTORY.map((tx, i) => {
-          const kind = KIND_STYLE[tx.kind] ?? KIND_STYLE.Infra;
+        {txs.map((tx, i) => {
+          const kind = KIND_STYLE[tx.kind] ?? KIND_STYLE.infra;
           return (
             <motion.div
               key={tx.id}
@@ -144,7 +244,7 @@ export default function PaymentsPage() {
               <span className="text-[12px] text-[var(--t1)] truncate pr-3">{tx.to}</span>
               <span className="font-mono text-[12px] text-[var(--t0)]">${tx.amount.toFixed(2)}</span>
               <span className="badge text-[9px]" style={{ background: kind.bg, color: kind.color, border: "none" }}>
-                {tx.kind}
+                {kind.label}
               </span>
               <span className={`badge ${STATUS_STYLE[tx.status] ?? "badge-gray"} text-[9px] w-fit`}>{tx.status}</span>
             </motion.div>
