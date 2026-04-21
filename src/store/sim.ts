@@ -38,6 +38,15 @@ export interface DeploymentItem {
   status: DeployStatus;
 }
 
+export interface LiveMissionPlan {
+  summary: string;
+  buildSteps: string[];
+  assessorFindings: string[];
+  escrowActions: string[];
+  budgetUsd?: number;
+  model?: string;
+}
+
 interface SimStore {
   running: boolean;
   completed: boolean;
@@ -61,7 +70,7 @@ interface SimStore {
   totalSpent: number;
   dailyBudget: number;
 
-  start: (prompt: string) => void;
+  start: (prompt: string, mission?: LiveMissionPlan) => void;
   reset: () => void;
   dismissComplete: () => void;
 }
@@ -93,34 +102,7 @@ const clearAll = () => {
 };
 
 const seedTx = (): Transaction[] => {
-  const mk = (
-    from: string,
-    to: string,
-    amount: number,
-    kind: Transaction["kind"],
-    minsAgo: number
-  ): Transaction => {
-    const fh = rHash();
-    const d = new Date(Date.now() - minsAgo * 60000);
-    return {
-      id: txId++,
-      from,
-      to,
-      amount,
-      hash: shortH(fh),
-      fullHash: fh,
-      timestamp: `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`,
-      status: "confirmed",
-      kind,
-    };
-  };
-  return [
-    mk("Escrow Agent", "Assessor Agent", 2.0, "bounty", 2),
-    mk("User Wallet", "Architect Agent", 50.0, "deployment", 7),
-    mk("Architect Agent", "Infra Provider", 1.2, "infra", 12),
-    mk("Escrow Agent", "Architect Agent", 2.0, "bounty", 18),
-    mk("Assessor Agent", "Infra Provider", 0.4, "scan", 25),
-  ];
+  return [];
 };
 
 const initialDeps = (): Record<string, DeploymentItem> => ({
@@ -129,7 +111,7 @@ const initialDeps = (): Record<string, DeploymentItem> => ({
   domain:   { key: "domain",   label: "TLS / CDN Edge", progress: 0, status: "idle" },
 });
 
-export const useStore = create<SimStore>((set, get) => ({
+export const useStore = create<SimStore>((set) => ({
   running: false,
   completed: false,
   prompt: "",
@@ -141,9 +123,9 @@ export const useStore = create<SimStore>((set, get) => ({
   logs: [],
   transactions: seedTx(),
   newTxId: null,
-  wallets: { architect: 1284.5, assessor: 612.18, escrow: 48902.0, user: 12480.0 },
-  totalSpent: 124.6,
-  dailyBudget: 500,
+  wallets: { architect: 0, assessor: 0, escrow: 0, user: 0 },
+  totalSpent: 0,
+  dailyBudget: 5,
 
   dismissComplete: () => set({ completed: false }),
 
@@ -160,12 +142,12 @@ export const useStore = create<SimStore>((set, get) => ({
       logs: [],
       transactions: seedTx(),
       newTxId: null,
-      totalSpent: 124.6,
-      wallets: { architect: 1284.5, assessor: 612.18, escrow: 48902.0, user: 12480.0 },
+      totalSpent: 0,
+      wallets: { architect: 0, assessor: 0, escrow: 0, user: 0 },
     });
   },
 
-  start: (prompt: string) => {
+  start: (prompt: string, mission?: LiveMissionPlan) => {
     clearAll();
     set({
       running: true,
@@ -220,27 +202,43 @@ export const useStore = create<SimStore>((set, get) => ({
       amount: number,
       kind: Transaction["kind"]
     ) => {
-      const fh = rHash();
-      const tx: Transaction = {
-        id: txId++,
-        from: fromLabel,
-        to: toLabel,
-        amount,
-        hash: shortH(fh),
-        fullHash: fh,
-        timestamp: fmt().slice(0, 5),
-        status: "pending",
-        kind,
-      };
+      let createdTx: Transaction | null = null;
       set((s) => {
+        const remainingBudget = fromKey ? Math.max(0, s.dailyBudget - s.totalSpent) : amount;
+        const boundedAmount = fromKey ? Math.min(amount, remainingBudget) : amount;
+        if (boundedAmount <= 0) {
+          return { newTxId: null };
+        }
+
+        const fh = rHash();
+        const tx: Transaction = {
+          id: txId++,
+          from: fromLabel,
+          to: toLabel,
+          amount: boundedAmount,
+          hash: shortH(fh),
+          fullHash: fh,
+          timestamp: fmt().slice(0, 5),
+          status: "pending",
+          kind,
+        };
+        createdTx = tx;
+
         const w = { ...s.wallets };
-        if (fromKey) w[fromKey] = Math.max(0, w[fromKey] - amount);
-        if (toKey) w[toKey] = w[toKey] + amount;
-        const spent = fromKey ? s.totalSpent + amount : s.totalSpent;
+        if (fromKey) w[fromKey] = Math.max(0, w[fromKey] - boundedAmount);
+        if (toKey) w[toKey] = w[toKey] + boundedAmount;
+        const spent = fromKey ? Math.min(s.dailyBudget, s.totalSpent + boundedAmount) : s.totalSpent;
         return { wallets: w, totalSpent: spent, transactions: [tx, ...s.transactions].slice(0, 60), newTxId: tx.id };
       });
+
+      if (!createdTx) {
+        return;
+      }
+
       timers.push(setTimeout(() => {
-        set((s) => ({ transactions: s.transactions.map((t) => t.id === tx.id ? { ...t, status: "confirmed" } : t) }));
+        set((s) => ({
+          transactions: s.transactions.map((t) => t.id === createdTx!.id ? { ...t, status: "confirmed" } : t),
+        }));
       }, 1400));
       timers.push(setTimeout(() => set({ newTxId: null }), 2400));
     };
@@ -249,22 +247,40 @@ export const useStore = create<SimStore>((set, get) => ({
     log("architect", "Architect Agent initialising…", "primary");
     setAgent("architect", "active");
     label("architect", "Parsing task");
-    transfer("user", "architect", "User Wallet", "Architect Agent", 50, "deployment");
+    transfer("user", "architect", "User Wallet", "Architect Agent", 2.0, "deployment");
+
+    if (mission?.model) {
+      log("system", `Planner model: ${mission.model}`, "muted");
+    }
+
+    if (mission?.summary) {
+      log("architect", mission.summary, "primary");
+    }
+
+    if (typeof mission?.budgetUsd === "number") {
+      log("escrow", `Budget envelope set to $${mission.budgetUsd.toFixed(2)} USDC.`, "success");
+    }
 
     timers.push(setTimeout(() => {
       log("architect", `Generating codebase for: "${prompt.slice(0, 52)}${prompt.length > 52 ? "…" : ""}"`, "primary");
+      if (mission?.buildSteps?.length) {
+        log("architect", mission.buildSteps[0], "primary");
+      }
       setDep("backend", { status: "provisioning" });
       setDep("database", { status: "provisioning" });
       log("system", "Provisioning API service in us-east-1…");
       log("system", "Provisioning PostgreSQL replica…");
       animDep("backend", 4200, "live");
       animDep("database", 5100, "live");
-      transfer("architect", null, "Architect Agent", "Infra Provider", 1.4, "infra");
+      transfer("architect", null, "Architect Agent", "Infra Provider", 0.75, "infra");
     }, 900));
 
     timers.push(setTimeout(() => {
       setDep("backend", { status: "deploying" });
       log("architect", "First commit pushed → forge://build-4af9", "primary");
+      if (mission?.buildSteps?.length && mission.buildSteps[1]) {
+        log("architect", mission.buildSteps[1], "primary");
+      }
       label("architect", "Building");
     }, 3200));
 
@@ -272,7 +288,7 @@ export const useStore = create<SimStore>((set, get) => ({
       setDep("domain", { status: "provisioning" });
       animDep("domain", 3000, "live");
       log("system", "Issuing TLS cert via Let's Encrypt…");
-      transfer("architect", null, "Architect Agent", "Infra Provider", 0.85, "infra");
+      transfer("architect", null, "Architect Agent", "Infra Provider", 0.5, "infra");
     }, 4200));
 
     timers.push(setTimeout(() => {
@@ -285,15 +301,21 @@ export const useStore = create<SimStore>((set, get) => ({
       setAgent("assessor", "active");
       label("assessor", "Scanning");
       log("assessor", "Assessor Agent initiated security scan…", "warning");
-      transfer("assessor", null, "Assessor Agent", "Infra Provider", 0.3, "scan");
+      transfer("assessor", null, "Assessor Agent", "Infra Provider", 0.25, "scan");
     }, 6400));
 
     timers.push(setTimeout(() => {
       log("assessor", "Auditing dependency tree — 412 packages…", "warning");
+      if (mission?.assessorFindings?.length) {
+        log("assessor", mission.assessorFindings[0], "warning");
+      }
     }, 7600));
 
     timers.push(setTimeout(() => {
       log("assessor", "0 critical, 2 low-severity findings detected.", "warning");
+      if (mission?.assessorFindings?.length && mission.assessorFindings[1]) {
+        log("assessor", mission.assessorFindings[1], "warning");
+      }
       label("assessor", "Proof signed");
     }, 9000));
 
@@ -305,14 +327,20 @@ export const useStore = create<SimStore>((set, get) => ({
     }, 9800));
 
     timers.push(setTimeout(() => {
-      log("escrow", "Escrow releasing $2.00 USDC bounties…", "success");
+      log("escrow", "Escrow releasing $1.50 USDC bounties…", "success");
+      if (mission?.escrowActions?.length) {
+        log("escrow", mission.escrowActions[0], "success");
+      }
       set((s) => ({ flows: { ...s.flows, escrowPayment: true }, paymentRipple: s.paymentRipple + 1 }));
-      transfer("escrow", "assessor", "Escrow Agent", "Assessor Agent", 2.0, "bounty");
+      transfer("escrow", "assessor", "Escrow Agent", "Assessor Agent", 0.75, "bounty");
     }, 10600));
 
     timers.push(setTimeout(() => {
       log("escrow", "Settlement confirmed in block #18,492,103.", "success");
-      transfer("escrow", "architect", "Escrow Agent", "Architect Agent", 2.0, "bounty");
+      if (mission?.escrowActions?.length && mission.escrowActions[1]) {
+        log("escrow", mission.escrowActions[1], "success");
+      }
+      transfer("escrow", "architect", "Escrow Agent", "Architect Agent", 0.75, "bounty");
       setAgent("architect", "idle");
       setAgent("assessor", "idle");
       set((s) => ({ flows: { architectAssessor: false, assessorEscrow: false, escrowPayment: false } }));
