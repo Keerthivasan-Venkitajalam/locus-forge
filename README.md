@@ -52,15 +52,6 @@ Locus Forge is a closed-loop autonomous system where AI agents **build software*
 - **Escrow Controller** validates the proof and releases a USDC bounty to the Assessor's wallet on the Base network
 - Every action produces a **verifiable on-chain transaction hash** — full audit trail on BaseScan
 
-### Why this wins Week 2
-
-| Week 1 mistake (Flowpay) | Week 2 correction (Locus Forge) |
-|--------------------------|----------------------------------|
-| Locus was the payment layer | Locus **IS** the architecture |
-| Agents used Locus at the end | Agents **cannot act** without Locus |
-| Single-agent flow | Multi-agent economy with distinct wallets |
-| No BuildWithLocus usage | BuildWithLocus provisions all infrastructure |
-
 ---
 
 ## Architecture
