@@ -1,7 +1,8 @@
 import { VercelRequest, VercelResponse } from '@vercel/node';
-import { streamText } from 'ai';
-import { getAIModel, AI_CONFIGS } from '../src/lib/ai-providers';
 import { createScraper } from '../src/lib/firecrawl-scraper';
+
+const DEFAULT_MODEL = process.env.AI_GATEWAY_MODEL || 'openai/gpt-4.1-nano';
+const GATEWAY_URL = process.env.AI_GATEWAY_URL || 'https://ai-gateway.vercel.sh/v1/chat/completions';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'POST') {
@@ -9,13 +10,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   try {
-    const { prompt, provider = 'anthropic', model = 'claude-3-5-sonnet-20241022', scrapeUrl } = req.body;
+    const { prompt, model = DEFAULT_MODEL, scrapeUrl } = req.body;
 
     if (!prompt) {
       return res.status(400).json({ error: 'Prompt is required' });
     }
 
-    console.log('[generate-code-stream] Starting code generation:', { prompt, provider, model, scrapeUrl });
+    const apiKey = process.env.AI_GATEWAY_API_KEY || process.env.VERCEL_AI_GATEWAY_API_KEY;
+    if (!apiKey) {
+      return res.status(500).json({ error: 'AI Gateway API key not configured' });
+    }
+
+    console.log('[generate-code-stream] Starting code generation:', { prompt, model, scrapeUrl });
 
     // If URL provided, scrape it first
     let scrapedContent = '';
@@ -32,31 +38,77 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       }
     }
 
-    // Build enhanced prompt with scraped content
-    const enhancedPrompt = `${prompt}${scrapedContent}`;
-
-    // Get AI model
-    const aiModel = getAIModel(provider as any, model);
+    const systemPrompt = `You are an expert React developer. Generate clean, modern React code for Vite applications with Tailwind CSS. Return complete, runnable code files.`;
 
     // Set response headers for streaming
     res.setHeader('Content-Type', 'text/event-stream');
     res.setHeader('Cache-Control', 'no-cache');
     res.setHeader('Connection', 'keep-alive');
 
-    // Stream the AI response
-    const result = await streamText({
-      model: aiModel,
-      prompt: enhancedPrompt,
-      temperature: AI_CONFIGS.codeGeneration.temperature,
-      maxTokens: AI_CONFIGS.codeGeneration.maxTokens,
+    // Call AI Gateway with streaming
+    const response = await fetch(GATEWAY_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        model,
+        temperature: 0.7,
+        stream: true,
+        messages: [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: `${prompt}${scrapedContent}` },
+        ],
+      }),
     });
 
-    // Stream to client
-    for await (const chunk of result.textStream) {
-      res.write(`data: ${JSON.stringify({ type: 'chunk', content: chunk })}\n\n`);
+    if (!response.ok) {
+      const error = await response.text();
+      throw new Error(`AI Gateway error: ${error}`);
     }
 
-    res.write(`data: ${JSON.stringify({ type: 'done' })}\n\n`);
+    // Stream response to client
+    const reader = response.body?.getReader();
+    if (!reader) {
+      throw new Error('Response body is not readable');
+    }
+
+    const decoder = new TextDecoder();
+
+    while (true) {
+      const { done, value } = await reader.read();
+      
+      if (done) {
+        res.write(`data: ${JSON.stringify({ type: 'done' })}\n\n`);
+        break;
+      }
+
+      const chunk = decoder.decode(value, { stream: true });
+      const lines = chunk.split('\n');
+
+      for (const line of lines) {
+        if (line.startsWith('data: ')) {
+          const data = line.slice(6);
+          
+          if (data === '[DONE]') {
+            continue;
+          }
+
+          try {
+            const parsed = JSON.parse(data);
+            const content = parsed.choices?.[0]?.delta?.content;
+            
+            if (content) {
+              res.write(`data: ${JSON.stringify({ type: 'chunk', content })}\n\n`);
+            }
+          } catch (e) {
+            // Ignore JSON parse errors for incomplete chunks
+          }
+        }
+      }
+    }
+
     res.end();
 
   } catch (error) {

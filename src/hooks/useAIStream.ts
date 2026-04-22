@@ -17,7 +17,6 @@ export function useAIStream(options: UseAIStreamOptions = {}) {
   const streamCode = useCallback(async (
     prompt: string,
     scrapeUrl?: string,
-    provider?: 'anthropic' | 'openai' | 'google' | 'groq',
     model?: string
   ) => {
     setIsStreaming(true);
@@ -30,7 +29,6 @@ export function useAIStream(options: UseAIStreamOptions = {}) {
       await service.streamCodeGeneration({
         prompt,
         scrapeUrl,
-        provider,
         model,
         onChunk: (chunk) => {
           setResponse((prev) => prev + chunk);

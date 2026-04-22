@@ -1,11 +1,10 @@
 /**
  * AI Stream Service
- * Handles real-time AI code generation with streaming
+ * Handles real-time AI code generation with streaming via Vercel AI Gateway
  */
 
 export interface AIStreamOptions {
   prompt: string;
-  provider?: 'anthropic' | 'openai' | 'google' | 'groq';
   model?: string;
   scrapeUrl?: string;
   onChunk?: (chunk: string) => void;
@@ -21,13 +20,12 @@ export class AIStreamService {
   }
 
   /**
-   * Stream AI code generation
+   * Stream AI code generation via Vercel AI Gateway
    */
   async streamCodeGeneration(options: AIStreamOptions): Promise<void> {
     const {
       prompt,
-      provider = 'anthropic',
-      model = 'claude-3-5-sonnet-20241022',
+      model,
       scrapeUrl,
       onChunk,
       onComplete,
@@ -42,7 +40,6 @@ export class AIStreamService {
         },
         body: JSON.stringify({
           prompt,
-          provider,
           model,
           scrapeUrl,
         }),
