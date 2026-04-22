@@ -6,6 +6,8 @@ import { useSettingsStore } from "@/store/settingsStore";
 import { startLiveRun } from "@/lib/locusRuntimeApi";
 import { useMissions } from "@/hooks/useMissions";
 import { useAuth } from "@/context/AuthContext";
+import { useRealAgents } from "@/hooks/useRealAgents";
+import { useRealAgentStore } from "@/store/realAgentStore";
 
 const SUGGESTIONS = [
   "Deploy a Next.js SaaS starter with Stripe billing and auth",
@@ -147,10 +149,13 @@ export default function ConsolePage() {
   const apiBaseUrl = useSettingsStore((s) => s.apiBaseUrl);
   const { isAuthenticated } = useAuth();
   const { startMission } = useMissions();
+  const { startRealAgents, stopRealAgents, isRunning: realAgentsRunning } = useRealAgents();
+  const realAgentState = useRealAgentStore();
 
   const [input, setInput] = useState("");
   const [showSugg, setShowSugg] = useState(false);
   const [deployError, setDeployError] = useState<string | null>(null);
+  const [useRealMode, setUseRealMode] = useState(false);
   const logRef   = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -158,7 +163,8 @@ export default function ConsolePage() {
     if (logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight;
   }, [logs.length]);
 
-  const canDeploy = input.trim().length > 4 && !running && isAuthenticated;
+  const canDeploy = input.trim().length > 4 && !running && !realAgentsRunning && isAuthenticated;
+  const isActuallyRunning = running || realAgentsRunning;
 
   const handleDeploy = async () => {
     if (!canDeploy) return;
@@ -166,7 +172,10 @@ export default function ConsolePage() {
     setDeployError(null);
 
     try {
-      if (simulationMode) {
+      if (useRealMode) {
+        // Use real AI agents
+        await startRealAgents(prompt);
+      } else if (simulationMode) {
         // Start real mission via API
         const mission = await startMission(prompt);
         start(prompt, {
@@ -210,6 +219,14 @@ export default function ConsolePage() {
     }
   };
 
+  const handleReset = () => {
+    if (realAgentsRunning) {
+      stopRealAgents();
+    }
+    reset();
+    realAgentState.reset();
+  };
+
   return (
     <div className="flex flex-col" style={{ height: "calc(100vh - 56px)", overflow: "hidden" }}>
       {/* Console chrome header */}
@@ -222,18 +239,32 @@ export default function ConsolePage() {
             <div className="w-3 h-3 rounded-full" style={{ background: "#10b981" }} />
           </div>
           <span className="font-mono text-[12px] text-[var(--t2)]">locus-forge — agent console</span>
-          {running && (
+          {isActuallyRunning && (
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}
               className="flex items-center gap-1.5 badge badge-blue">
               <motion.div animate={{ opacity: [1, 0.3, 1] }} transition={{ duration: 0.8, repeat: Infinity }}
                 className="w-1.5 h-1.5 rounded-full bg-[#3b82f6]" />
-              Running
+              {useRealMode ? 'Real Agents Running' : 'Running'}
             </motion.div>
+          )}
+          {realAgentState.sandboxId && (
+            <span className="text-[10px] text-[var(--t3)] font-mono">
+              Sandbox: {realAgentState.sandboxId.slice(0, 8)}...
+            </span>
           )}
         </div>
         <div className="flex items-center gap-3">
-          {(running || completed || logs.length > 0) && (
-            <button onClick={reset} className="btn btn-ghost btn-sm">
+          <label className="flex items-center gap-2 text-[11px] text-[var(--t2)] cursor-pointer">
+            <input
+              type="checkbox"
+              checked={useRealMode}
+              onChange={(e) => setUseRealMode(e.target.checked)}
+              className="w-3 h-3"
+            />
+            Real AI Mode
+          </label>
+          {(isActuallyRunning || completed || logs.length > 0) && (
+            <button onClick={handleReset} className="btn btn-ghost btn-sm">
               <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-4.65"/>
               </svg>
@@ -268,10 +299,10 @@ export default function ConsolePage() {
                 onBlur={() => setTimeout(() => setShowSugg(false), 120)}
                 onKeyDown={(e) => e.key === "Enter" && handleDeploy()}
                 placeholder="Describe what you want to build and deploy…"
-                disabled={running}
+                disabled={isActuallyRunning}
                 className="flex-1 font-mono text-[13px] bg-transparent outline-none placeholder:text-[var(--t3)] disabled:opacity-40"
               />
-              {input.trim().length > 0 && !running && (
+              {input.trim().length > 0 && !isActuallyRunning && (
                 <button onClick={() => setInput("")} className="text-[var(--t3)] hover:text-[var(--t1)]">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                     <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
@@ -288,7 +319,7 @@ export default function ConsolePage() {
             </div>
 
             <AnimatePresence>
-              {showSugg && !running && (
+              {showSugg && !isActuallyRunning && (
                 <motion.div
                   initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 4 }} exit={{ opacity: 0, y: -4 }}
                   transition={{ duration: 0.15 }}
@@ -340,7 +371,7 @@ export default function ConsolePage() {
                     </span>
                   </motion.div>
                 ))}
-                {running && (
+                {isActuallyRunning && (
                   <motion.div animate={{ opacity: [1, 0] }} transition={{ duration: 0.8, repeat: Infinity, repeatType: "reverse" }}
                     className="font-mono text-[12px] text-[var(--t2)]">▋</motion.div>
                 )}

@@ -215,15 +215,6 @@ npm run dev
 
 Open [http://localhost:5173](http://localhost:5173)
 
-### Demo Flow
-
-1. **Sign up** - Create account with email/password
-2. **Dashboard** - View three agents (Architect, Assessor, Escrow)
-3. **Console** - Enter prompt: "Build me a clone of crewai.com"
-4. **Deploy** - Agent scrapes URL, generates code, deploys
-5. **Transactions** - View on-chain transaction hashes
-6. **Complete** - Mission audited, bounty paid, on-chain verified
-
 ---
 
 ## Configuration
