@@ -156,7 +156,7 @@ export default function ConsolePage() {
   const [input, setInput] = useState("");
   const [showSugg, setShowSugg] = useState(false);
   const [deployError, setDeployError] = useState<string | null>(null);
-  const [useRealMode, setUseRealMode] = useState(false);
+  const [useRealMode, setUseRealMode] = useState(true);
   const logRef   = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
