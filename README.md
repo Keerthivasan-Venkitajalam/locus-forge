@@ -19,6 +19,14 @@ One sentence in. A deployed, audited, paid, on-chain verified system out.
 
 [About](#about) | [Architecture](#architecture) | [Tech Stack](#tech-stack) | [Getting Started](#getting-started) | [API](#api-reference) | [Design System](#design-system)
 
+---
+
+## 🎥 Demo Video
+
+[![Locus Forge Demo](https://img.youtube.com/vi/WvFQcmXgeCY/maxresdefault.jpg)](https://youtu.be/WvFQcmXgeCY)
+
+**Watch the full 4:42 demo** showing the complete autonomous pipeline: from one sentence prompt to deployed, audited, and paid system.
+
 </div>
 
 ---
