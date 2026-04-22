@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useStore } from "@/store/sim";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useSettingsStore } from "@/store/settingsStore";
 import { startLiveRun } from "@/lib/locusRuntimeApi";
 import { useMissions } from "@/hooks/useMissions";
@@ -138,6 +138,7 @@ function AgentPanel() {
 }
 
 export default function ConsolePage() {
+  const navigate = useNavigate();
   const running      = useStore((s) => s.running);
   const completed    = useStore((s) => s.completed);
   const logs         = useStore((s) => s.logs);
@@ -175,6 +176,14 @@ export default function ConsolePage() {
       if (useRealMode) {
         // Use real AI agents
         await startRealAgents(prompt);
+        // Navigate to sandbox-engine view after starting agents
+        // Wait a bit for sandbox to be created
+        setTimeout(() => {
+          const sandboxId = useRealAgentStore.getState().sandboxId;
+          if (sandboxId) {
+            navigate(`/sandbox-engine?sandboxId=${sandboxId}`);
+          }
+        }, 1000);
       } else if (simulationMode) {
         // Start real mission via API
         const mission = await startMission(prompt);

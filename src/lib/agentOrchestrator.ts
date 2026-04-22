@@ -69,10 +69,22 @@ export class AgentOrchestrator {
     this.setDeployment('backend', { status: 'provisioning', progress: 0 });
     
     try {
-      const sandbox = await this.aiService.createSandbox();
-      useRealAgentStore.getState().setSandbox(sandbox.sandboxId, sandbox.previewUrl);
-      this.log('system', `Sandbox created: ${sandbox.sandboxId}`, 'success');
-      this.log('system', `Preview URL: ${sandbox.previewUrl}`, 'muted');
+      const sandboxResult = await this.aiService.createSandbox();
+      const sandbox = {
+        id: sandboxResult.sandboxId,
+        status: 'running' as const,
+        port: 5173,
+        url: sandboxResult.previewUrl,
+        createdAt: Date.now(),
+      };
+      useRealAgentStore.getState().setSandbox(sandbox);
+      useRealAgentStore.getState().addLog({
+        level: 'success',
+        message: `Sandbox created: ${sandbox.id}`,
+        agentId: 'architect',
+      });
+      this.log('system', `Sandbox created: ${sandbox.id}`, 'success');
+      this.log('system', `Preview URL: ${sandbox.url}`, 'muted');
       this.setDeployment('backend', { status: 'deploying', progress: 50 });
     } catch (error) {
       this.log('system', `Sandbox creation failed: ${error instanceof Error ? error.message : 'Unknown error'}`, 'danger');
@@ -85,6 +97,11 @@ export class AgentOrchestrator {
     this.addTransaction('user', 'architect', 'User Wallet', 'Architect Agent', 2.0, 'deployment');
     
     let fullResponse = '';
+    const sandboxId = useRealAgentStore.getState().sandboxId;
+    
+    if (!sandboxId) {
+      throw new Error('No sandbox ID available');
+    }
     
     await this.aiService.streamCodeGeneration({
       prompt: this.config.prompt,
@@ -97,16 +114,31 @@ export class AgentOrchestrator {
         
         newFiles.forEach(file => {
           this.log('architect', `Generated: ${file.path}`, 'primary');
-          useRealAgentStore.getState().addGeneratedFile(file.path, file.content);
+          useRealAgentStore.getState().addGeneratedFile(sandboxId, file.path, file.content);
+          useRealAgentStore.getState().addLog({
+            level: 'info',
+            message: `Generated file: ${file.path}`,
+            agentId: 'architect',
+          });
         });
       },
       onComplete: () => {
         const allFiles = this.fileParser.finalize();
         this.log('architect', `Code generation complete: ${allFiles.length} files`, 'success');
+        useRealAgentStore.getState().addLog({
+          level: 'success',
+          message: `Code generation complete: ${allFiles.length} files`,
+          agentId: 'architect',
+        });
         this.setDeployment('backend', { status: 'live', progress: 100 });
       },
       onError: (error) => {
         this.log('architect', `Generation failed: ${error.message}`, 'danger');
+        useRealAgentStore.getState().addLog({
+          level: 'error',
+          message: `Generation failed: ${error.message}`,
+          agentId: 'architect',
+        });
         this.setDeployment('backend', { status: 'failed', progress: 0 });
         throw error;
       },

@@ -11,6 +11,7 @@ import NotFound     from "@/pages/NotFound";
 // App pages
 import Dashboard    from "@/pages/app/Dashboard";
 import ConsolePage  from "@/pages/app/Console";
+import SandboxEngine from "@/pages/app/SandboxEngine";
 import Agents       from "@/pages/Agents";
 import AgentDetail  from "@/pages/AgentDetail";
 import Projects     from "@/pages/app/Projects";
@@ -36,6 +37,7 @@ export function AppRoutes() {
       <Route element={<AppShell />}>
         <Route path="/dashboard"    element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
         <Route path="/console"      element={<ProtectedRoute><ConsolePage /></ProtectedRoute>} />
+        <Route path="/sandbox-engine" element={<ProtectedRoute><SandboxEngine /></ProtectedRoute>} />
         <Route path="/agents"       element={<ProtectedRoute><Agents /></ProtectedRoute>} />
         <Route path="/agents/:key"  element={<ProtectedRoute><AgentDetail /></ProtectedRoute>} />
         <Route path="/projects"     element={<ProtectedRoute><Projects /></ProtectedRoute>} />
