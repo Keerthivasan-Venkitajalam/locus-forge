@@ -269,13 +269,6 @@ Wes (Founding Engineer at Locus) posted in the official Discord on Apr 21, 2026:
 
 The BuildWithLocus deployment endpoint was returning intermittent errors during the submission window. Our integration code (`api/_lib/locus.ts`) is complete and correct — the multi-step auth flow, project creation, environment resolution, service provisioning, and deployment trigger are all implemented. The API instability was on the platform side, acknowledged by the Locus team.
 
-### What this means for judges
-
-- **The demo video is real.** Every frame was recorded from a locally running instance with live API calls.
-- **The on-chain transaction is real.** Hash `0x6492893d912556fed81bd6c0bc0f0d82fdf1bd40ea5593356d47e5f1921bfcf` on Base block 45004428 is verifiable on BaseScan.
-- **All integration code is in this repo.** Nothing is mocked or stubbed in the API layer — `api/_lib/locus.ts`, `api/mission/start.ts`, `src/lib/locusRuntimeApi.ts` contain the full real implementations.
-- **Run it locally** with `npm install && npm run dev` — the simulation pipeline runs fully offline, and live mode activates when valid API keys are provided in `.env`.
-
 ---
 
 ## Configuration
