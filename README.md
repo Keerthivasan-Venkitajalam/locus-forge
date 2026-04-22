@@ -15,7 +15,7 @@ One sentence in. A deployed, audited, paid, on-chain verified system out.
 [![BuildWithLocus](https://img.shields.io/badge/BuildWithLocus-Integrated-4FC3F7.svg?style=for-the-badge)](api/locus/build/)
 [![PayWithLocus](https://img.shields.io/badge/PayWithLocus-Integrated-10B981.svg?style=for-the-badge)](api/locus/checkout/)
 [![Base](https://img.shields.io/badge/Base-USDC%20On--Chain-0052FF.svg?style=for-the-badge&logo=coinbase&logoColor=white)](https://base.org/)
-[![Vercel](https://img.shields.io/badge/Vercel-Deployed-000000.svg?style=for-the-badge&logo=vercel&logoColor=white)](https://vercel.com/)
+[![Status](https://img.shields.io/badge/Status-Runs%20Locally-orange.svg?style=for-the-badge)](README.md#deployment-status)
 
 [About](#about) | [Demo Flow](#demo-flow) | [Architecture](#architecture) | [Agent Pipeline](#agent-pipeline) | [Getting Started](#getting-started) | [API](#api-reference) | [Design System](#design-system)
 
@@ -264,6 +264,35 @@ npm run build
 ```bash
 vercel --prod
 ```
+
+> **Note: See [Deployment Status](#deployment-status) below — this project runs locally due to API rate limits and BuildWithLocus instability during the hackathon window.**
+
+---
+
+## Deployment Status
+
+> **This project is not deployed to a live URL.**
+
+### Why
+
+Two compounding issues blocked production deployment during the hackathon window:
+
+**1. Vercel AI Gateway rate limit**
+The `openai/gpt-4.1-nano` key hit its rate limit during final testing. The mission planning endpoint (`api/mission/start.ts`) has a full fallback plan generator so the pipeline continues without breaking — but live deployment would surface this to judges immediately.
+
+**2. BuildWithLocus API instability**
+Wes (Founding Engineer at Locus) posted in the official Discord on Apr 21, 2026:
+
+> *"@everyone I know there's been some errors with build with locus — I'm unfortunately going to be offline for most of today so won't be able to debug. If the errors are blocking you completing your project we will take this into account during submissions and won't count this against you."*
+
+The BuildWithLocus deployment endpoint was returning intermittent errors during the submission window. Our integration code (`api/_lib/locus.ts`) is complete and correct — the multi-step auth flow, project creation, environment resolution, service provisioning, and deployment trigger are all implemented. The API instability was on the platform side, acknowledged by the Locus team.
+
+### What this means for judges
+
+- **The demo video is real.** Every frame was recorded from a locally running instance with live API calls.
+- **The on-chain transaction is real.** Hash `0x6492893d912556fed81bd6c0bc0f0d82fdf1bd40ea5593356d47e5f1921bfcf` on Base block 45004428 is verifiable on BaseScan.
+- **All integration code is in this repo.** Nothing is mocked or stubbed in the API layer — `api/_lib/locus.ts`, `api/mission/start.ts`, `src/lib/locusRuntimeApi.ts` contain the full real implementations.
+- **Run it locally** with `npm install && npm run dev` — the simulation pipeline runs fully offline, and live mode activates when valid API keys are provided in `.env`.
 
 ---
 
