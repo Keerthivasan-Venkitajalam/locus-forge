@@ -188,21 +188,6 @@ export default function Landing() {
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="2" y="2" width="8" height="8" rx="1.5"/><rect x="14" y="2" width="8" height="8" rx="1.5"/><rect x="2" y="14" width="8" height="8" rx="1.5"/><path d="M14 18h8M18 14v8M10 6h4M12 2v4"/></svg>
             </Link>
           </motion.div>
-
-          {/* Stats row */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 1.1, duration: 0.6 }}
-            className="flex flex-wrap items-center justify-center gap-8 mt-14"
-          >
-            {STATS.map((s) => (
-              <div key={s.label} className="text-center">
-                <div className="font-display font-black text-[22px] grad-text-blue">{s.value}</div>
-                <div className="text-[11px] mt-0.5" style={{ color: "var(--t2)" }}>{s.label}</div>
-              </div>
-            ))}
-          </motion.div>
         </div>
       </motion.section>
 
