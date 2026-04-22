@@ -6,8 +6,9 @@ import { StatusBadge } from "@/components/shared/StatusBadge";
 import { MetricCard } from "@/components/shared/MetricCard";
 import { SearchBar } from "@/components/shared/SearchBar";
 import { Btn } from "@/components/shared/Btn";
-import { MOCK_TRANSACTIONS, type MockTransaction, type TxKind } from "@/data/mockTransactions";
+import { MOCK_TRANSACTIONS, type TxKind } from "@/data/mockTransactions";
 import { explorerUrl } from "@/utils/formatTxHash";
+import { useTransactions } from "@/hooks/useTransactions";
 
 const KIND_CFG: Record<TxKind, { label: string; color: string; bg: string }> = {
   deployment: { label: "Deploy",  color: "#4fc3f7", bg: "rgba(79,195,247,0.1)"  },
@@ -18,8 +19,8 @@ const KIND_CFG: Record<TxKind, { label: string; color: string; bg: string }> = {
   stake:      { label: "Stake",   color: "#f0f2f5", bg: "rgba(255,255,255,0.06)"},
 };
 
-function TxModal({ tx, onClose }: { tx: MockTransaction; onClose: () => void }) {
-  const kind = KIND_CFG[tx.kind];
+function TxModal({ tx, onClose }: { tx: any; onClose: () => void }) {
+  const kind = KIND_CFG[tx.kind as TxKind] || KIND_CFG.infra;
   return (
     <motion.div
       initial={{ opacity: 0 }}
@@ -100,27 +101,47 @@ const FILTERS: { label: string; value: string }[] = [
 export default function TransactionsPage() {
   const [search, setSearch] = useState("");
   const [kindFilter, setKindFilter] = useState("");
-  const [selectedTx, setSelectedTx] = useState<MockTransaction | null>(null);
+  const [selectedTx, setSelectedTx] = useState<any>(null);
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
 
+  // Fetch real transactions
+  const { transactions } = useTransactions();
+
+  // Use real transactions if available, otherwise fall back to mock
+  const txList = transactions.length > 0 ? transactions : MOCK_TRANSACTIONS;
+
   const filtered = useMemo(() => {
-    let list = [...MOCK_TRANSACTIONS];
-    if (kindFilter) list = list.filter((t) => t.kind === kindFilter);
+    let list = txList.map((t: any) => ({
+      id: t.id,
+      hash: t.tx_hash?.slice(0, 6) + "…" + t.tx_hash?.slice(-4) || "—",
+      fullHash: t.full_hash || t.tx_hash || "",
+      from: t.from_agent_id || "—",
+      to: t.to_agent_id || t.to_address || "—",
+      amount: t.amount_usdc || 0,
+      currency: t.currency || "USDC",
+      kind: t.kind || "infra",
+      status: t.status || "pending",
+      date: t.timestamp || new Date().toISOString(),
+      block: t.block_number,
+      gasUsed: t.gas_used,
+    }));
+
+    if (kindFilter) list = list.filter((t: any) => t.kind === kindFilter);
     if (search) {
       const q = search.toLowerCase();
-      list = list.filter((t) =>
+      list = list.filter((t: any) =>
         t.from.toLowerCase().includes(q) ||
         t.to.toLowerCase().includes(q) ||
         t.hash.includes(q)
       );
     }
-    list.sort((a, b) => sortDir === "desc" ? b.id - a.id : a.id - b.id);
+    list.sort((a: any, b: any) => sortDir === "desc" ? b.id - a.id : a.id - b.id);
     return list;
-  }, [search, kindFilter, sortDir]);
+  }, [search, kindFilter, sortDir, txList]);
 
-  const totalVol = MOCK_TRANSACTIONS.reduce((s, t) => s + t.amount, 0);
-  const confirmed = MOCK_TRANSACTIONS.filter((t) => t.status === "confirmed").length;
-  const pending = MOCK_TRANSACTIONS.filter((t) => t.status === "pending").length;
+  const totalVol = txList.reduce((s: number, t: any) => s + (t.amount_usdc || 0), 0);
+  const confirmed = txList.filter((t: any) => t.status === "confirmed").length;
+  const pending = txList.filter((t: any) => t.status === "pending").length;
 
   return (
     <div className="p-6">
@@ -139,7 +160,7 @@ export default function TransactionsPage() {
       />
 
       <div className="grid grid-cols-4 gap-3 mb-5">
-        <MetricCard label="Total Transactions" value={MOCK_TRANSACTIONS.length.toString()} color="#4fc3f7" />
+        <MetricCard label="Total Transactions" value={txList.length.toString()} color="#4fc3f7" />
         <MetricCard label="Confirmed" value={confirmed.toString()} color="#34d399" />
         <MetricCard label="Total Volume" value={`$${totalVol.toFixed(2)}`} color="#f0f2f5" />
         <MetricCard label="Pending" value={pending.toString()} color="#f59e0b" />
@@ -190,7 +211,7 @@ export default function TransactionsPage() {
         <div className="overflow-y-auto" style={{ maxHeight: 480 }}>
           <AnimatePresence initial={false}>
             {filtered.map((tx, i) => {
-              const kind = KIND_CFG[tx.kind] ?? KIND_CFG.infra;
+              const kind = KIND_CFG[tx.kind as TxKind] ?? KIND_CFG.infra;
               return (
                 <motion.div
                   key={tx.id}
@@ -224,7 +245,7 @@ export default function TransactionsPage() {
         </div>
 
         <div className="px-4 py-2.5 text-[10px] font-mono text-[#4a4f62]" style={{ borderTop: "1px solid rgba(255,255,255,0.04)" }}>
-          Showing {filtered.length} of {MOCK_TRANSACTIONS.length} transactions
+          Showing {filtered.length} of {txList.length} transactions
         </div>
       </Panel>
 

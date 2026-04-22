@@ -2,9 +2,11 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { BrandLogo } from "@/components/shared/BrandLogo";
+import { useAuth } from "@/context/AuthContext";
 
 export default function SignUp() {
   const navigate = useNavigate();
+  const { signup } = useAuth();
   const [form, setForm] = useState({ name: "", email: "", password: "", confirm: "" });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
@@ -28,9 +30,13 @@ export default function SignUp() {
     if (Object.keys(errs).length > 0) { setErrors(errs); return; }
     setErrors({});
     setLoading(true);
-    await new Promise((r) => setTimeout(r, 1400));
-    setLoading(false);
-    navigate("/dashboard");
+    try {
+      await signup(form.name, form.email, form.password);
+      navigate("/dashboard");
+    } catch (err) {
+      setErrors({ submit: err instanceof Error ? err.message : "Signup failed" });
+      setLoading(false);
+    }
   };
 
   const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement>) =>
@@ -59,6 +65,19 @@ export default function SignUp() {
 
           <div className="rounded-2xl p-6" style={{ background: "var(--bg1)", border: "1px solid var(--b1)" }}>
             <form onSubmit={handleSubmit} className="space-y-4">
+              {errors.submit && (
+                <motion.div
+                  initial={{ opacity: 0, y: -6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="flex items-center gap-2 p-3 rounded-lg text-[12px] text-[#f87171]"
+                  style={{ background: "rgba(239,68,68,0.08)", border: "1px solid rgba(239,68,68,0.2)" }}
+                >
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+                  </svg>
+                  {errors.submit}
+                </motion.div>
+              )}
               {/* Name */}
               <div>
                 <label className="block text-[12px] font-medium text-[var(--t1)] mb-1.5">Full name</label>

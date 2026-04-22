@@ -2,9 +2,11 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { BrandLogo } from "@/components/shared/BrandLogo";
+import { useAuth } from "@/context/AuthContext";
 
 export default function SignIn() {
   const navigate = useNavigate();
+  const { signin } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -25,9 +27,13 @@ export default function SignIn() {
     if (err) { setError(err); return; }
     setError("");
     setLoading(true);
-    await new Promise((r) => setTimeout(r, 1200));
-    setLoading(false);
-    navigate("/dashboard");
+    try {
+      await signin(email, password);
+      navigate("/dashboard");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Signin failed");
+      setLoading(false);
+    }
   };
 
   return (

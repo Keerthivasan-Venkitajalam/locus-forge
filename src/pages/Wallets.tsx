@@ -7,6 +7,7 @@ import { useWalletStore } from "@/store/walletStore";
 import { useStore } from "@/store/sim";
 import { useCountUp } from "@/hooks/useCountUp";
 import { formatUSDC } from "@/utils/formatCurrency";
+import { useAgents } from "@/hooks/useAgents";
 
 const DEMO_TRANSACTION_LIMIT_USD = 5;
 
@@ -149,6 +150,7 @@ function BudgetControl({
 
 export default function WalletsPage() {
   const { dailyLimit, monthlyLimit, totalSpent, setDailyLimit, setMonthlyLimit } = useWalletStore();
+  const { agents, loading } = useAgents();
 
   const archBal   = useStore((s) => s.wallets.architect);
   const assessBal = useStore((s) => s.wallets.assessor);
@@ -156,6 +158,16 @@ export default function WalletsPage() {
   const userBal   = useStore((s) => s.wallets.user);
   const simSpent  = useStore((s) => s.totalSpent);
   const txs = useStore((s) => s.transactions);
+
+  // Use real agent data if available
+  const agentsList = agents.length > 0 ? agents : AGENTS.map(a => ({
+    key: a.key,
+    label: a.label,
+    role: a.role,
+    color: a.color,
+    max: a.max,
+    budget_cap_usdc: a.max,
+  }));
 
   const totalHeld = archBal + assessBal + escrowBal + userBal;
 
@@ -194,8 +206,8 @@ export default function WalletsPage() {
 
       {/* Wallet cards */}
       <div className="grid grid-cols-4 gap-4 mb-6">
-        {AGENTS.map((a) => (
-          <WalletCard key={a.key} agentKey={a.key} label={a.label} role={a.role} color={a.color} max={a.max} />
+        {agentsList.map((a: any) => (
+          <WalletCard key={a.key} agentKey={a.key} label={a.label || a.name} role={a.role} color={a.color} max={a.max || a.budget_cap_usdc || DEMO_TRANSACTION_LIMIT_USD} />
         ))}
       </div>
 

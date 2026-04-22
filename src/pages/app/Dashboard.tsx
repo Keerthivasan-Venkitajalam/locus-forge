@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
@@ -7,6 +7,10 @@ import {
 } from "@/data/mockData";
 import { useStore } from "@/store/sim";
 import { useCountUp } from "@/hooks/useCountUp";
+import { useAgents } from "@/hooks/useAgents";
+import { useTransactions } from "@/hooks/useTransactions";
+import { useDeployments } from "@/hooks/useDeployments";
+import { useActivity } from "@/hooks/useActivity";
 
 // Mini sparkline
 function Sparkline({ data, color, h = 36 }: { data: number[]; color: string; h?: number }) {
@@ -82,12 +86,26 @@ export default function DashboardPage() {
   const wallets = useStore((s) => s.wallets);
   const totalSpent = useStore((s) => s.totalSpent);
   const dailyBudget = useStore((s) => s.dailyBudget);
+  
+  // Fetch real data
+  const { agents, loading: agentsLoading } = useAgents();
+  const { deployments, loading: deploymentsLoading } = useDeployments();
+  const { transactions, loading: transactionsLoading } = useTransactions();
+  const { events, loading: eventsLoading } = useActivity();
+
   const activeCount = Object.values(liveAgents).filter((v) => v === "active").length;
-  const successfulBuilds = MOCK_RECENT_BUILDS.filter((b) => b.status === "live").length;
-  const successRate = MOCK_RECENT_BUILDS.length > 0
-    ? ((successfulBuilds / MOCK_RECENT_BUILDS.length) * 100).toFixed(1)
+  
+  // Use real deployments if available, otherwise fall back to mock
+  const recentBuilds = deployments.length > 0 ? deployments.slice(0, 8) : MOCK_RECENT_BUILDS;
+  const successfulBuilds = recentBuilds.filter((b: any) => b.status === "live").length;
+  const successRate = recentBuilds.length > 0
+    ? ((successfulBuilds / recentBuilds.length) * 100).toFixed(1)
     : "0.0";
   const spentPct = dailyBudget > 0 ? Math.min(100, (totalSpent / dailyBudget) * 100) : 0;
+
+  // Use real agents if available, otherwise fall back to mock
+  const agentsList = agents.length > 0 ? agents : MOCK_AGENTS_LIST;
+  const activityFeed = events.length > 0 ? events : MOCK_ACTIVITY_FEED;
 
   return (
     <div className="p-6 space-y-6 max-w-[1400px]">
@@ -128,17 +146,18 @@ export default function DashboardPage() {
               <Link to="/agents" className="text-[11px] text-[var(--t2)] hover:text-[var(--t0)] transition-colors">View all →</Link>
             </div>
             <div className="grid grid-cols-3 gap-3">
-              {MOCK_AGENTS_LIST.map((agent) => {
+              {agentsList.map((agent: any) => {
                 const liveState = liveAgents[agent.key as keyof typeof liveAgents];
                 const isActive = liveState === "active";
+                const agentColor = agent.color || "#38bdf8";
                 return (
                   <Link
-                    key={agent.key}
-                    to={`/agents/${agent.key}`}
+                    key={agent.key || agent.id}
+                    to={`/agents/${agent.key || agent.id}`}
                     className="rounded-xl p-3.5 flex flex-col gap-3 transition-all hover:border-opacity-50 hover:-translate-y-0.5"
                     style={{
-                      background: isActive ? `${agent.color}0f` : "var(--bg2)",
-                      border: `1px solid ${isActive ? `${agent.color}30` : "var(--b1)"}`,
+                      background: isActive ? `${agentColor}0f` : "var(--bg2)",
+                      border: `1px solid ${isActive ? `${agentColor}30` : "var(--b1)"}`,
                     }}
                   >
                     <div className="flex items-center justify-between">
@@ -146,15 +165,15 @@ export default function DashboardPage() {
                         <div className={`w-1.5 h-1.5 rounded-full ${isActive ? "dot-live" : "dot-idle"}`} />
                         <span className="text-[11px] font-mono text-[var(--t2)]">{isActive ? "Active" : "Idle"}</span>
                       </div>
-                      <span className="text-[10px] font-mono text-[var(--t3)]">{agent.version}</span>
+                      <span className="text-[10px] font-mono text-[var(--t3)]">{agent.version || "v1.0"}</span>
                     </div>
                     <div>
                       <div className="font-display font-semibold text-[13px] text-white">{agent.name}</div>
                       <div className="text-[10px] text-[var(--t2)] mt-0.5">{agent.role}</div>
                     </div>
                     <div className="flex items-center justify-between">
-                      <span className="font-mono text-[12px] font-semibold" style={{ color: agent.color }}>
-                        ${agent.wallet.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                      <span className="font-mono text-[12px] font-semibold" style={{ color: agentColor }}>
+                        ${(agent.wallet || agent.budget_cap_usdc || 0).toLocaleString("en-US", { minimumFractionDigits: 2 })}
                       </span>
                       <span className="text-[10px] text-[var(--t3)]">USDC</span>
                     </div>
@@ -190,8 +209,9 @@ export default function DashboardPage() {
             <div className="p-4 pt-3">
               {activeTab === "builds" ? (
                 <div className="space-y-1">
-                  {MOCK_RECENT_BUILDS.map((b, i) => {
-                    const s = BUILD_STATUS_STYLE[b.status];
+                  {recentBuilds.map((b: any, i: number) => {
+                    const status = b.status || "pending";
+                    const s = BUILD_STATUS_STYLE[status] || BUILD_STATUS_STYLE.pending;
                     return (
                       <motion.div
                         key={b.id}
@@ -201,18 +221,18 @@ export default function DashboardPage() {
                         className="flex items-center gap-3 p-2.5 rounded-lg hover:bg-white/[0.025] transition-colors cursor-pointer"
                       >
                         <div className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${s.dot}`} />
-                        <span className="font-mono text-[12px] text-[var(--t0)] flex-1 truncate">{b.name}</span>
-                        <span className={`badge ${ENV_BADGE[b.env]}`}>{b.env}</span>
-                        <span className="font-mono text-[11px] text-[var(--t2)] w-12 text-right">{b.sha}</span>
-                        <span className="font-mono text-[11px] text-[var(--t0)] w-14 text-right">${b.cost.toFixed(2)}</span>
-                        <span className="text-[11px] text-[var(--t3)] w-16 text-right">{b.time}</span>
+                        <span className="font-mono text-[12px] text-[var(--t0)] flex-1 truncate">{b.name || b.prompt?.slice(0, 30)}</span>
+                        <span className={`badge ${ENV_BADGE[b.environment] || "badge-blue"}`}>{b.environment || "prod"}</span>
+                        <span className="font-mono text-[11px] text-[var(--t2)] w-12 text-right">{b.commit_hash?.slice(0, 6) || "—"}</span>
+                        <span className="font-mono text-[11px] text-[var(--t0)] w-14 text-right">${(b.monthly_cost_usdc || 0).toFixed(2)}</span>
+                        <span className="text-[11px] text-[var(--t3)] w-16 text-right">{b.deployed_at ? "live" : "—"}</span>
                       </motion.div>
                     );
                   })}
                 </div>
               ) : (
                 <div className="space-y-1">
-                  {MOCK_ACTIVITY_FEED.slice(0, 8).map((ev, i) => (
+                  {activityFeed.slice(0, 8).map((ev: any, i: number) => (
                     <motion.div
                       key={ev.id}
                       initial={{ opacity: 0, x: -8 }}
@@ -220,11 +240,11 @@ export default function DashboardPage() {
                       transition={{ delay: i * 0.04 }}
                       className="flex items-start gap-3 p-2.5 rounded-lg hover:bg-white/[0.025] transition-colors"
                     >
-                      <div className="w-1.5 h-1.5 rounded-full flex-shrink-0 mt-1.5" style={{ background: ev.color }} />
+                      <div className="w-1.5 h-1.5 rounded-full flex-shrink-0 mt-1.5" style={{ background: ev.color || "#38bdf8" }} />
                       <div className="flex-1 min-w-0">
-                        <span className="text-[12px] text-[var(--t0)] leading-snug">{ev.msg}</span>
+                        <span className="text-[12px] text-[var(--t0)] leading-snug">{ev.title || ev.msg}</span>
                       </div>
-                      <div className="text-[10px] font-mono text-[var(--t3)] flex-shrink-0">{ev.time}</div>
+                      <div className="text-[10px] font-mono text-[var(--t3)] flex-shrink-0">{ev.time || new Date(ev.timestamp).toLocaleTimeString()}</div>
                     </motion.div>
                   ))}
                 </div>
@@ -290,18 +310,14 @@ export default function DashboardPage() {
               <Link to="/payments" className="text-[11px] text-[var(--t2)] hover:text-[var(--t0)] transition-colors">Manage →</Link>
             </div>
             <div className="space-y-2.5">
-              {[
-                { label: "Architect", balance: wallets.architect, color: "#38bdf8" },
-                { label: "Assessor",  balance: wallets.assessor,  color: "#fbbf24" },
-                { label: "Escrow",    balance: wallets.escrow,    color: "#34d399" },
-              ].map((w) => (
-                <div key={w.label} className="flex items-center justify-between">
+              {agentsList.map((agent: any) => (
+                <div key={agent.key || agent.id} className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <div className="w-1.5 h-1.5 rounded-full" style={{ background: w.color }} />
-                    <span className="text-[12px] text-[var(--t1)]">{w.label}</span>
+                    <div className="w-1.5 h-1.5 rounded-full" style={{ background: agent.color || "#38bdf8" }} />
+                    <span className="text-[12px] text-[var(--t1)]">{agent.name}</span>
                   </div>
-                  <span className="font-mono text-[11px]" style={{ color: w.color }}>
-                    ${w.balance.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                  <span className="font-mono text-[11px]" style={{ color: agent.color || "#38bdf8" }}>
+                    ${(agent.budget_cap_usdc || agent.wallet || 0).toLocaleString("en-US", { minimumFractionDigits: 2 })}
                   </span>
                 </div>
               ))}

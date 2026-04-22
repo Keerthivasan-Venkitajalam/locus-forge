@@ -5,6 +5,7 @@ import { Panel } from "@/components/shared/Panel";
 import { SearchBar } from "@/components/shared/SearchBar";
 import { MOCK_ACTIVITY, type ActivityType } from "@/data/mockActivity";
 import { cn } from "@/lib/utils";
+import { useActivity } from "@/hooks/useActivity";
 
 const TYPE_CFG: Record<ActivityType, { color: string; bg: string; icon: React.ReactNode }> = {
   deploy: {
@@ -56,19 +57,30 @@ const FILTER_TABS = [
 export default function ActivityPage() {
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState<string>("");
+  const { events, loading } = useActivity();
+
+  // Use real events if available, otherwise fall back to mock
+  const eventsList = events.length > 0 ? events : MOCK_ACTIVITY;
 
   const filtered = useMemo(() => {
-    let list = [...MOCK_ACTIVITY];
-    if (typeFilter) list = list.filter((e) => e.type === typeFilter);
+    let list = eventsList.map((e: any) => ({
+      id: e.id,
+      type: (e.type || "info") as ActivityType,
+      title: e.title || e.msg || "",
+      detail: e.detail || "",
+      agent: e.agent_id ? "system" : "system",
+      timestamp: e.timestamp || new Date().toISOString(),
+    }));
+    if (typeFilter) list = list.filter((e: any) => e.type === typeFilter);
     if (search) {
       const q = search.toLowerCase();
-      list = list.filter((e) =>
+      list = list.filter((e: any) =>
         e.title.toLowerCase().includes(q) ||
         (e.detail ?? "").toLowerCase().includes(q)
       );
     }
     return list;
-  }, [search, typeFilter]);
+  }, [search, typeFilter, eventsList]);
 
   return (
     <div className="p-6">

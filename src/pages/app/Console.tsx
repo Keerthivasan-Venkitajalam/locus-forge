@@ -4,6 +4,8 @@ import { useStore } from "@/store/sim";
 import { Link } from "react-router-dom";
 import { useSettingsStore } from "@/store/settingsStore";
 import { startLiveRun } from "@/lib/locusRuntimeApi";
+import { useMissions } from "@/hooks/useMissions";
+import { useAuth } from "@/context/AuthContext";
 
 const SUGGESTIONS = [
   "Deploy a Next.js SaaS starter with Stripe billing and auth",
@@ -143,6 +145,8 @@ export default function ConsolePage() {
   const dismissComplete = useStore((s) => s.dismissComplete);
   const simulationMode = useSettingsStore((s) => s.simulationMode);
   const apiBaseUrl = useSettingsStore((s) => s.apiBaseUrl);
+  const { isAuthenticated } = useAuth();
+  const { startMission } = useMissions();
 
   const [input, setInput] = useState("");
   const [showSugg, setShowSugg] = useState(false);
@@ -154,7 +158,7 @@ export default function ConsolePage() {
     if (logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight;
   }, [logs.length]);
 
-  const canDeploy = input.trim().length > 4 && !running;
+  const canDeploy = input.trim().length > 4 && !running && isAuthenticated;
 
   const handleDeploy = async () => {
     if (!canDeploy) return;
@@ -163,7 +167,16 @@ export default function ConsolePage() {
 
     try {
       if (simulationMode) {
-        start(prompt);
+        // Start real mission via API
+        const mission = await startMission(prompt);
+        start(prompt, {
+          summary: mission.summary || `Building: ${prompt.slice(0, 50)}...`,
+          buildSteps: mission.build_steps || [],
+          assessorFindings: mission.assessor_findings || [],
+          escrowActions: mission.escrow_actions || [],
+          budgetUsd: mission.budget_usdc,
+          model: mission.model,
+        });
       } else {
         const live = await startLiveRun(prompt, apiBaseUrl);
         const mission = {
