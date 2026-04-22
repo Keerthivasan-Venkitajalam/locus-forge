@@ -17,7 +17,7 @@ One sentence in. A deployed, audited, paid, on-chain verified system out.
 [![Base](https://img.shields.io/badge/Base-USDC%20On--Chain-0052FF.svg?style=for-the-badge&logo=coinbase&logoColor=white)](https://base.org/)
 [![Status](https://img.shields.io/badge/Status-Production%20Ready-green.svg?style=for-the-badge)](README.md#deployment-status)
 
-[About](#about) | [Architecture](#architecture) | [Agent Pipeline](#agent-pipeline) | [Getting Started](#getting-started) | [API](#api-reference) | [Design System](#design-system)
+[About](#about) | [Architecture](#architecture) | [Tech Stack](#tech-stack) | [Getting Started](#getting-started) | [API](#api-reference) | [Design System](#design-system)
 
 </div>
 
@@ -27,9 +27,9 @@ One sentence in. A deployed, audited, paid, on-chain verified system out.
 
 - [About](#about)
 - [Architecture](#architecture)
-- [Agent Pipeline](#agent-pipeline)
 - [Tech Stack](#tech-stack)
 - [Getting Started](#getting-started)
+- [Deployment Status](#deployment-status)
 - [Configuration](#configuration)
 - [API Reference](#api-reference)
 - [Design System](#design-system)
@@ -103,67 +103,6 @@ graph TB
 
 ---
 
-## Agent Pipeline
-
-### Stage 1: Parse & Plan
-- Accept natural language prompt
-- Call `openai/gpt-4.1-nano` via Vercel AI Gateway to generate structured mission plan
-- Create PayWithLocus checkout for mission commission ($0.01 USDC)
-
-### Stage 2: Architect — Scrape & Generate
-- Firecrawl scrapes target URL (e.g. crewai.com)
-- Agent generates React application file-by-file, streamed live
-- Files appear in real time: `index.css`, `App.jsx`, `Header.jsx`, `Hero.jsx`, `Logos.jsx`, `Features.jsx`, `Stats.jsx`, `Platform.jsx`, `Audience.jsx`
-
-### Stage 3: Architect — Deploy
-- BuildWithLocus REST API provisions container + database
-- Agent pays for infrastructure from its own Locus-constrained wallet
-- Budget cap enforced — agent cannot exceed daily limit
-
-### Stage 4: Assessor — Attack
-- Assessor Agent activates against live deployment
-- Runs security scans, dependency checks, API fuzzing
-- On finding vulnerability: generates cryptographic proof
-
-### Stage 5: Escrow — Settle
-- Escrow Controller validates proof
-- Releases USDC bounty to Assessor's wallet on Base network
-- Transaction hash recorded — visible on BaseScan
-
-### Stage 6: Audit
-- All actions logged with on-chain tx hashes
-- Full audit trail exposed via REST endpoint and transactions table
-
-```mermaid
-sequenceDiagram
-  participant U as User
-  participant C as Console
-  participant A as Architect Agent
-  participant BWL as BuildWithLocus
-  participant AS as Assessor Agent
-  participant E as Escrow Controller
-  participant B as Base Network
-
-  U->>C: "Build me a clone of crewai.com"
-  C->>A: Start mission
-  A->>A: Scrape crewai.com via Firecrawl
-  A->>C: Stream files live (App.jsx, Hero.jsx…)
-  A->>BWL: Deploy container + DB via REST API
-  BWL-->>A: Deployment URL
-  A->>C: Error detected in sandbox
-  U->>C: "Fix the errors"
-  A->>A: Self-correct, rebuild
-  A-->>C: Applied 10 files successfully
-  A->>AS: Deployment live — begin assessment
-  AS->>AS: Security scan + API fuzzing
-  AS->>E: Submit vulnerability proof
-  E->>B: Release USDC bounty
-  B-->>E: Transaction hash confirmed
-  E-->>C: Bounty released — tx hash visible
-```
-
----
-
 ## Tech Stack
 
 ### Frontend
@@ -205,81 +144,26 @@ sequenceDiagram
 - Node.js 18+
 - npm or pnpm
 
-### 1) Install dependencies
+### Installation
 
 ```bash
 npm install
-```
-
-### 2) Start development server
-
-```bash
 npm run dev
 ```
 
 Open [http://localhost:5173](http://localhost:5173)
 
-### 3) Sign up and explore
-
-- Go to `/auth/signup`
-- Create account with email and password
-- View dashboard with real agent data
-- Create missions in console
-- View transactions and deployments
-
-### 4) Build for production
+### Build for Production
 
 ```bash
 npm run build
 ```
 
-### 5) Deploy to Vercel
+### Deploy
 
 ```bash
 vercel --prod
 ```
-
----
-
-## Demo Walkthrough
-
-### Step 1: Sign Up
-```
-Name: John Doe
-Email: john@example.com
-Password: password123
-```
-
-### Step 2: Dashboard
-- Three agents live: Architect (blue), Assessor (orange), Escrow (green)
-- Each has wallet, budget cap, mandate
-- Real data from SQLite database
-
-### Step 3: Console
-```
-Prompt: "Build me a clone of crewai.com"
-Click: Deploy
-```
-
-### Step 4: Watch the Magic
-- Firecrawl scrapes crewai.com
-- Sandbox spins up
-- Files generated in real time
-- BuildWithLocus provisions infrastructure
-- Agent pays commission from Locus wallet
-
-### Step 5: Transactions
-- View on-chain transaction hashes
-- Status: Success
-- Block number and timestamp
-- BaseScan verification
-
-### Step 6: Complete
-- Architect builds
-- Assessor attacks
-- Escrow pays bounty
-- Mission complete
-- Full audit trail on-chain
 
 ---
 
