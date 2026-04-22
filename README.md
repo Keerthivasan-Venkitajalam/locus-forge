@@ -7,6 +7,8 @@
 
 One sentence in. A deployed, audited, paid, on-chain verified system out.
 
+🔗 **Live Demo**: [https://locus-forge.vercel.app](https://locus-forge.vercel.app)
+
 [![Version](https://img.shields.io/badge/version-1.0.0-blue.svg?style=for-the-badge)](README.md)
 [![License](https://img.shields.io/badge/license-Proprietary-red.svg?style=for-the-badge)](LICENSE)
 [![React](https://img.shields.io/badge/React-18-61DAFB.svg?style=for-the-badge&logo=react&logoColor=white)](https://react.dev/)

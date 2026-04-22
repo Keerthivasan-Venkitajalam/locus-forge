@@ -48,13 +48,6 @@ function NetworkBg() {
   return <canvas ref={ref} className="absolute inset-0 pointer-events-none" />;
 }
 
-const STATS = [
-  { value: "248+", label: "Deployments this month" },
-  { value: "99.97%", label: "Agent uptime" },
-  { value: "$4,820", label: "USDC settled" },
-  { value: "11.4s", label: "Avg deploy time" },
-];
-
 const FEATURES = [
   {
     icon: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>,
@@ -87,42 +80,6 @@ const STEPS = [
   { n: "02", title: "Build",     desc: "Architect Agent generates code and provisions infrastructure.", color: "#8b5cf6" },
   { n: "03", title: "Audit",     desc: "Assessor Agent scans for vulnerabilities and signs an on-chain proof.", color: "#fbbf24" },
   { n: "04", title: "Pay",       desc: "Escrow Agent releases USDC only after all conditions are met.", color: "#34d399" },
-];
-
-const TESTIMONIALS = [
-  { name: "Sarah Chen", role: "CTO, Fintech Startup", quote: "We shipped our entire API layer in 4 minutes. Locus Forge is the future of software delivery.", avatar: "SC" },
-  { name: "Marcus Reed", role: "Founder, SaaS Co.", quote: "The security audit is genuinely better than our manual process. Zero critical findings in 48 deployments.", avatar: "MR" },
-  { name: "Priya Anand", role: "Lead Engineer, Web3", quote: "The programmable escrow is the missing piece. Finally, agents that can pay each other without human sign-off.", avatar: "PA" },
-];
-
-const PRICING = [
-  {
-    name: "Starter",
-    price: "$0",
-    period: "/ mo",
-    desc: "For individuals exploring autonomous deployment.",
-    features: ["10 deployments/mo", "Architect Agent only", "Community support", "Public builds"],
-    cta: "Start free",
-    highlighted: false,
-  },
-  {
-    name: "Pro",
-    price: "$49",
-    period: "/ mo",
-    desc: "For builders shipping real products.",
-    features: ["500 deployments/mo", "All 3 agents", "Priority support", "Private builds", "Custom domains", "USDC escrow"],
-    cta: "Start Pro trial",
-    highlighted: true,
-  },
-  {
-    name: "Team",
-    price: "$149",
-    period: "/ mo",
-    desc: "For teams moving fast at scale.",
-    features: ["Unlimited deployments", "All 3 agents + custom", "Dedicated support", "SSO / SAML", "Audit logs", "SLA 99.99%"],
-    cta: "Contact sales",
-    highlighted: false,
-  },
 ];
 
 export default function Landing() {
