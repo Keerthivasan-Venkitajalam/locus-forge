@@ -17,7 +17,7 @@ One sentence in. A deployed, audited, paid, on-chain verified system out.
 [![Base](https://img.shields.io/badge/Base-USDC%20On--Chain-0052FF.svg?style=for-the-badge&logo=coinbase&logoColor=white)](https://base.org/)
 [![Status](https://img.shields.io/badge/Status-Runs%20Locally-orange.svg?style=for-the-badge)](README.md#deployment-status)
 
-[About](#about) | [Demo Flow](#demo-flow) | [Architecture](#architecture) | [Agent Pipeline](#agent-pipeline) | [Getting Started](#getting-started) | [API](#api-reference) | [Design System](#design-system)
+[About](#about) | [Architecture](#architecture) | [Agent Pipeline](#agent-pipeline) | [Getting Started](#getting-started) | [API](#api-reference) | [Design System](#design-system)
 
 </div>
 
@@ -26,7 +26,6 @@ One sentence in. A deployed, audited, paid, on-chain verified system out.
 ## Table of Contents
 
 - [About](#about)
-- [Demo Flow](#demo-flow)
 - [Architecture](#architecture)
 - [Agent Pipeline](#agent-pipeline)
 - [Tech Stack](#tech-stack)
@@ -61,23 +60,6 @@ Locus Forge is a closed-loop autonomous system where AI agents **build software*
 | Agents used Locus at the end | Agents **cannot act** without Locus |
 | Single-agent flow | Multi-agent economy with distinct wallets |
 | No BuildWithLocus usage | BuildWithLocus provisions all infrastructure |
-
----
-
-## Demo Flow
-
-| Step | Action | What Judges See |
-|------|--------|-----------------|
-| 1 | Open landing page | Animated Build→Deploy→Audit→Pay flow diagram |
-| 2 | Sign up / sign in | Dashboard loads with live wallet balances visible |
-| 3 | Type: `Build me a clone of crewai.com` | Architect Agent activates — streaming logs begin |
-| 4 | Firecrawl scrapes crewai.com | Real content, structure, and assets gathered live |
-| 5 | Code generates in real time | File explorer updates: App.jsx, Header.jsx, Hero.jsx, Logos.jsx… |
-| 6 | Error appears in sandbox | Malformed URL + style incompatibility detected |
-| 7 | Type: `Fix the errors` | Agent self-corrects, rebuilds in real time — no context switch |
-| 8 | Deployment goes live | BuildWithLocus subdomain URL appears in deployments panel |
-| 9 | Assessor Agent activates | Node glows orange — `Running vulnerability scan…` |
-| 10 | Bug found + proof generated | Escrow releases USDC bounty — BaseScan tx hash visible |
 
 ---
 
@@ -526,5 +508,5 @@ This project is licensed under the Locus Forge Proprietary License. See [LICENSE
 
 <div align="center">
   Locus Forge &nbsp;·&nbsp; Locus Paygentic Hackathon Week 2 &nbsp;·&nbsp; Team Symphony &nbsp;·&nbsp; Apr 17–22, 2026<br/>
-  Built on BuildWithLocus + PayWithLocus &nbsp;·&nbsp; Deployed on Vercel + Render
+  Built on BuildWithLocus + PayWithLocus &nbsp;·&nbsp; Local run only
 </div>
