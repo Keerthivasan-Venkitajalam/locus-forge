@@ -7,43 +7,25 @@ export function useRealAgents() {
   const [orchestrator, setOrchestrator] = useState<AgentOrchestrator | null>(null);
   const [isRunning, setIsRunning] = useState(false);
   const apiBaseUrl = useSettingsStore((s) => s.apiBaseUrl);
-  const addLog = useStore((s) => s.logs);
 
   const startRealAgents = useCallback(async (prompt: string) => {
     setIsRunning(true);
+    useStore.getState().running = true;
 
     const orch = new AgentOrchestrator({
       prompt,
       apiBaseUrl,
-      onLog: (agent, message, tone = 'muted') => {
-        // Add log to store
-        const store = useStore.getState();
-        const time = new Date().toLocaleTimeString('en-US', { 
-          hour12: false, 
-          hour: '2-digit', 
-          minute: '2-digit', 
-          second: '2-digit' 
-        });
-        
-        store.logs.push({
-          id: Date.now() + Math.random(),
-          time,
-          agent: agent as any,
-          message,
-          tone: tone as any,
-        });
-      },
-      onProgress: (progress) => {
-        console.log('[Real Agents] Progress:', progress);
-      },
       onComplete: () => {
         setIsRunning(false);
         setOrchestrator(null);
+        useStore.getState().running = false;
+        useStore.getState().completed = true;
       },
       onError: (error) => {
         console.error('[Real Agents] Error:', error);
         setIsRunning(false);
         setOrchestrator(null);
+        useStore.getState().running = false;
       },
     });
 
@@ -55,6 +37,7 @@ export function useRealAgents() {
       console.error('[Real Agents] Failed to start:', error);
       setIsRunning(false);
       setOrchestrator(null);
+      useStore.getState().running = false;
       throw error;
     }
   }, [apiBaseUrl]);
@@ -65,6 +48,7 @@ export function useRealAgents() {
       setOrchestrator(null);
     }
     setIsRunning(false);
+    useStore.getState().running = false;
   }, [orchestrator]);
 
   return {
