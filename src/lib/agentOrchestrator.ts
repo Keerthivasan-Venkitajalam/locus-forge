@@ -7,6 +7,9 @@ import { useStore } from '@/store/sim';
 import { useRealAgentStore } from '@/store/realAgentStore';
 import { createAIStreamService } from '@/services/AIStreamService';
 import { FileParser } from './fileParser';
+import { selectStructuralContext, formatContextForPrompt } from './context-selector';
+import { runSecurityAudit, fuzzAPI } from './assessorAgent';
+import { releaseBounty, validateAuditProof, calculateBounty, getAgentWallet } from './escrowAgent';
 
 export interface AgentOrchestratorConfig {
   prompt: string;
@@ -60,8 +63,30 @@ export class AgentOrchestrator {
     const urlMatch = this.config.prompt.match(/https?:\/\/[^\s]+/);
     const scrapeUrl = urlMatch ? urlMatch[0] : undefined;
 
+    let structuralContext = '';
     if (scrapeUrl) {
       this.log('architect', `Scraping ${scrapeUrl} with Firecrawl...`, 'primary');
+      
+      try {
+        // Scrape with Firecrawl
+        const scrapeResponse = await fetch(`${this.config.apiBaseUrl || ''}/api/scrape-url`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url: scrapeUrl }),
+        });
+        
+        if (scrapeResponse.ok) {
+          const { markdown } = await scrapeResponse.json();
+          
+          // Use context selector to extract structural elements
+          const context = selectStructuralContext(markdown);
+          structuralContext = formatContextForPrompt(context);
+          
+          this.log('architect', `Extracted structure: ${context.headings.length} headings, ${context.navItems.length} nav items, ${context.colors.length} colors`, 'primary');
+        }
+      } catch (error) {
+        this.log('architect', `Scraping failed: ${error instanceof Error ? error.message : 'Unknown error'}`, 'warning');
+      }
     }
 
     // Create E2B sandbox
@@ -96,19 +121,21 @@ export class AgentOrchestrator {
     this.log('architect', 'Generating code with AI...', 'primary');
     this.addTransaction('user', 'architect', 'User Wallet', 'Architect Agent', 2.0, 'deployment');
     
-    let fullResponse = '';
     const sandboxId = useRealAgentStore.getState().sandboxId;
     
     if (!sandboxId) {
       throw new Error('No sandbox ID available');
     }
     
+    // Enhance prompt with structural context
+    const enhancedPrompt = structuralContext 
+      ? `${this.config.prompt}\n\n${structuralContext}`
+      : this.config.prompt;
+    
     await this.aiService.streamCodeGeneration({
-      prompt: this.config.prompt,
+      prompt: enhancedPrompt,
       scrapeUrl,
       onChunk: (chunk) => {
-        fullResponse += chunk;
-        
         // Parse files as they come in
         const newFiles = this.fileParser.processChunk(chunk);
         
@@ -155,18 +182,61 @@ export class AgentOrchestrator {
   private async runAssessorAgent(): Promise<void> {
     this.log('assessor', 'Assessor Agent initializing...', 'warning');
     this.setAgent('assessor', 'active');
+    
+    const sandboxId = useRealAgentStore.getState().sandboxId;
+    if (!sandboxId) {
+      throw new Error('No sandbox ID for assessment');
+    }
+
+    // Get generated files
+    const generatedFiles = useRealAgentStore.getState().generatedFiles[sandboxId] || [];
+    const filesMap: Record<string, string> = {};
+    generatedFiles.forEach(f => {
+      filesMap[f.path] = f.content;
+    });
+
+    // Run security audit
     this.log('assessor', 'Running security scan...', 'warning');
+    const auditReport = await runSecurityAudit(filesMap);
     
-    await this.delay(2000);
+    this.log('assessor', `Found ${auditReport.findings.length} security findings`, 'warning');
     
-    this.log('assessor', 'Dependency audit: 0 critical, 2 low-severity findings', 'warning');
+    // Log findings by severity
+    const criticalCount = auditReport.findings.filter(f => f.severity === 'critical').length;
+    const highCount = auditReport.findings.filter(f => f.severity === 'high').length;
+    const mediumCount = auditReport.findings.filter(f => f.severity === 'medium').length;
+    const lowCount = auditReport.findings.filter(f => f.severity === 'low').length;
+    
+    this.log('assessor', `Dependency audit: ${criticalCount} critical, ${highCount} high, ${mediumCount} medium, ${lowCount} low-severity findings`, 'warning');
+    
+    // API fuzzing (if sandbox URL is available)
+    const sandbox = useRealAgentStore.getState().sandboxes.find(s => s.id === sandboxId);
+    if (sandbox?.url) {
+      this.log('assessor', 'Running API fuzzing tests...', 'warning');
+      const apiFindings = await fuzzAPI(sandbox.url);
+      auditReport.findings.push(...apiFindings);
+      
+      if (apiFindings.length > 0) {
+        this.log('assessor', `API fuzzing found ${apiFindings.length} potential vulnerabilities`, 'warning');
+      }
+    }
+    
     this.log('assessor', 'Generating cryptographic proof...', 'warning');
+    this.log('assessor', `Audit signed: ${auditReport.signature}`, 'warning');
+    this.log('assessor', `Security score: ${auditReport.score}/100`, 'warning');
     
-    await this.delay(1000);
+    // Store audit report
+    useRealAgentStore.getState().addLog({
+      level: 'warning',
+      message: `Security audit complete: ${auditReport.findings.length} findings, score ${auditReport.score}/100`,
+      agentId: 'assessor',
+    });
     
-    this.log('assessor', 'Audit signed: 0xa19f...b3d2', 'warning');
     this.setAgent('assessor', 'idle');
     this.addTransaction('assessor', null, 'Assessor Agent', 'Infra Provider', 0.25, 'scan');
+    
+    // Store audit report for escrow agent
+    (this as any).auditReport = auditReport;
   }
 
   /**
@@ -175,17 +245,70 @@ export class AgentOrchestrator {
   private async runEscrowAgent(): Promise<void> {
     this.log('escrow', 'Escrow Controller initializing...', 'success');
     this.setAgent('escrow', 'active');
+    
+    // Get audit report from assessor
+    const auditReport = (this as any).auditReport;
+    if (!auditReport) {
+      this.log('escrow', 'No audit report available', 'danger');
+      return;
+    }
+    
     this.log('escrow', 'Validating proof...', 'success');
     
-    await this.delay(1000);
+    // Validate audit proof
+    const isValid = validateAuditProof(
+      auditReport.signature,
+      auditReport.findings,
+      auditReport.score
+    );
     
-    this.log('escrow', 'Releasing $1.50 USDC bounty to Assessor...', 'success');
-    this.addTransaction('escrow', 'assessor', 'Escrow Agent', 'Assessor Agent', 0.75, 'bounty');
+    if (!isValid) {
+      this.log('escrow', 'Invalid audit proof - bounty not released', 'danger');
+      this.setAgent('escrow', 'idle');
+      return;
+    }
     
-    await this.delay(1000);
+    // Calculate bounty amount
+    const bountyAmount = calculateBounty(auditReport.findings, auditReport.score);
+    this.log('escrow', `Releasing $${bountyAmount} USDC bounty to Assessor...`, 'success');
     
-    this.log('escrow', 'Settlement confirmed in block #18,492,103', 'success');
+    try {
+      // Get agent wallet addresses
+      const assessorAddress = getAgentWallet('assessor');
+      const escrowAddress = getAgentWallet('escrow');
+      
+      // Release bounty on-chain
+      const result = await releaseBounty({
+        from: escrowAddress,
+        to: assessorAddress,
+        amount: bountyAmount,
+        reason: `Security audit bounty - ${auditReport.findings.length} findings, score ${auditReport.score}/100`,
+      });
+      
+      this.log('escrow', `Transaction confirmed: ${result.txHash}`, 'success');
+      this.log('escrow', `Block: ${result.blockNumber}`, 'success');
+      this.log('escrow', `BaseScan: ${result.explorerUrl}`, 'success');
+      
+      // Add real transaction
+      this.addTransaction('escrow', 'assessor', 'Escrow Agent', 'Assessor Agent', parseFloat(bountyAmount), 'bounty', result.txHash);
+      
+      useRealAgentStore.getState().addLog({
+        level: 'success',
+        message: `Bounty released: ${result.txHash}`,
+        agentId: 'escrow',
+      });
+    } catch (error) {
+      this.log('escrow', `Bounty release failed: ${error instanceof Error ? error.message : 'Unknown error'}`, 'danger');
+      this.log('escrow', 'Falling back to simulated transaction', 'warning');
+      
+      // Fallback to simulated transaction if on-chain fails
+      this.addTransaction('escrow', 'assessor', 'Escrow Agent', 'Assessor Agent', parseFloat(bountyAmount), 'bounty');
+    }
+    
+    // Release bounty to architect
+    this.log('escrow', 'Releasing deployment bounty to Architect...', 'success');
     this.addTransaction('escrow', 'architect', 'Escrow Agent', 'Architect Agent', 0.75, 'bounty');
+    
     this.setAgent('escrow', 'idle');
     this.log('system', 'Mission complete', 'success');
   }
@@ -245,7 +368,8 @@ export class AgentOrchestrator {
     fromLabel: string,
     toLabel: string,
     amount: number,
-    kind: 'deployment' | 'scan' | 'bounty' | 'infra'
+    kind: 'deployment' | 'scan' | 'bounty' | 'infra',
+    realTxHash?: string
   ): void {
     const store = useStore.getState();
     const time = new Date().toLocaleTimeString('en-US', { 
@@ -254,9 +378,10 @@ export class AgentOrchestrator {
       minute: '2-digit' 
     });
     
-    const hash = '0x' + Array.from({ length: 64 }, () => 
+    // Use real transaction hash if provided, otherwise generate random
+    const hash = realTxHash || ('0x' + Array.from({ length: 64 }, () => 
       Math.floor(Math.random() * 16).toString(16)
-    ).join('');
+    ).join(''));
     
     const tx = {
       id: Date.now() + Math.random(),
