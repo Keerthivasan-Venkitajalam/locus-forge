@@ -56,19 +56,21 @@ export class FirecrawlScraper {
         throw new Error('Failed to scrape URL');
       }
 
+      // Handle different response structures
+      const data = result as any;
       return {
         url,
-        title: result.data?.metadata?.title || '',
-        content: result.data?.markdown || '',
-        markdown: result.data?.markdown || '',
-        html: result.data?.html || '',
+        title: data.metadata?.title || data.data?.metadata?.title || '',
+        content: data.markdown || data.data?.markdown || '',
+        markdown: data.markdown || data.data?.markdown || '',
+        html: data.html || data.data?.html || '',
         metadata: {
-          title: result.data?.metadata?.title,
-          description: result.data?.metadata?.description,
-          keywords: result.data?.metadata?.keywords,
-          ogImage: result.data?.metadata?.ogImage,
+          title: data.metadata?.title || data.data?.metadata?.title,
+          description: data.metadata?.description || data.data?.metadata?.description,
+          keywords: data.metadata?.keywords || data.data?.metadata?.keywords,
+          ogImage: data.metadata?.ogImage || data.data?.metadata?.ogImage,
         },
-        screenshot: options.includeScreenshot ? result.data?.screenshot : undefined,
+        screenshot: options.includeScreenshot ? (data.screenshot || data.data?.screenshot) : undefined,
       };
     } catch (error) {
       console.error('Failed to scrape URL:', error);

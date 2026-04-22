@@ -39,12 +39,14 @@ export class E2BSandboxManager {
         throw new Error('E2B_API_KEY is not configured');
       }
 
-      this.sandbox = await Sandbox.create({
-        apiKey,
-        template: config.template || 'base',
-        timeout: config.timeout || 300000, // 5 minutes default
-        metadata: config.metadata,
-      });
+      this.sandbox = await Sandbox.create(
+        config.template || 'base',
+        {
+          apiKey,
+          timeoutMs: config.timeout || 300000, // 5 minutes default
+          metadata: config.metadata,
+        }
+      );
 
       this.sandboxId = this.sandbox.sandboxId;
       return this.sandboxId;

@@ -254,9 +254,19 @@ async function generateAuditSignature(findings: SecurityFinding[], score: number
   }
   
   // Fallback for Node.js environment
-  const crypto = await import('crypto');
-  const hash = crypto.createHash('sha256').update(data).digest('hex');
-  return `0x${hash.slice(0, 40)}`;
+  try {
+    const crypto = await import('crypto');
+    const hash = crypto.createHash('sha256').update(data).digest('hex');
+    return `0x${hash.slice(0, 40)}`;
+  } catch {
+    // Final fallback - generate deterministic hash
+    let hash = 0;
+    for (let i = 0; i < data.length; i++) {
+      hash = ((hash << 5) - hash) + data.charCodeAt(i);
+      hash |= 0;
+    }
+    return `0x${Math.abs(hash).toString(16).padStart(40, '0')}`;
+  }
 }
 
 /**

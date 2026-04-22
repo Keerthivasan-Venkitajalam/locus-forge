@@ -258,8 +258,7 @@ export class AgentOrchestrator {
     // Validate audit proof
     const isValid = validateAuditProof(
       auditReport.signature,
-      auditReport.findings,
-      auditReport.score
+      auditReport.findings
     );
     
     if (!isValid) {
@@ -269,13 +268,13 @@ export class AgentOrchestrator {
     }
     
     // Calculate bounty amount
-    const bountyAmount = calculateBounty(auditReport.findings, auditReport.score);
+    const bountyAmount = calculateBounty(auditReport.findings);
     this.log('escrow', `Releasing $${bountyAmount} USDC bounty to Assessor...`, 'success');
     
     try {
-      // Get agent wallet addresses
-      const assessorAddress = getAgentWallet('assessor');
-      const escrowAddress = getAgentWallet('escrow');
+      // Get agent wallet addresses (all use same wallet for demo)
+      const assessorAddress = getAgentWallet();
+      const escrowAddress = getAgentWallet();
       
       // Release bounty on-chain
       const result = await releaseBounty({
@@ -406,10 +405,5 @@ export class AgentOrchestrator {
     }
   }
 
-  /**
-   * Delay helper
-   */
-  private delay(ms: number): Promise<void> {
-    return new Promise(resolve => setTimeout(resolve, ms));
-  }
+
 }

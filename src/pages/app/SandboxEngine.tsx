@@ -41,9 +41,9 @@ export default function SandboxEngine() {
     );
   }
 
-  const sandboxFiles = generatedFiles[sandboxId] || [];
+  const sandboxFiles = sandboxId ? generatedFiles[sandboxId] || [] : [];
   const sandboxLogs = logs.filter(log => 
-    log.message.includes(sandboxId) || log.agentId === 'architect'
+    (sandboxId && log.message.includes(sandboxId)) || log.agentId === 'architect'
   );
 
   return (
