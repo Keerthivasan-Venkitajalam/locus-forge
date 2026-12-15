@@ -26,6 +26,7 @@ One sentence in. A deployed, audited, paid, on-chain verified system out.
 ## 🎥 Demo Video
 
 [![Locus Forge Demo](https://img.youtube.com/vi/WvFQcmXgeCY/maxresdefault.jpg)](https://youtu.be/WvFQcmXgeCY)
+[![Ask DeepWiki](https://img.shields.io/badge/Ask-DeepWiki-1F6FEB?style=for-the-badge&logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0id2hpdGUiPjxwYXRoIGQ9Ik00IDRoMTF2MmgtMTF6TTQgOWgxNnYyaC0xNnpNNCAxNGgxNnYyaC0xNnpNNCAxOWgxMXYyaC0xMXoiLz48L3N2Zz4=&logoColor=white)](https://deepwiki.com/Keerthivasan-Venkitajalam/locus-forge)
 
 **Watch the full 4:42 demo** showing the complete autonomous pipeline: from one sentence prompt to deployed, audited, and paid system.
 
